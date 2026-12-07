@@ -47,11 +47,10 @@ export type WorkReport = {
 export const MAX_FILES = 10;
 export const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
 
-export const fmt = (iso?: string | null) =>
-  iso ? new Date(iso).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' }) : '';
-
-// ISO -> giá trị cho <input type="datetime-local"> theo giờ máy
-export const toLocalInput = (d: Date) => {
-  const p = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+export const STATUS: Record<string, [string, string]> = {
+  doing: ['Đang làm', 'warn'],
+  done: ['Hoàn tất', 'ok'],
 };
+
+// Giới hạn ký tự (§11). Nội dung/nguyên nhân cho 1000 ký tự vì báo cáo kỹ thuật thường dài hơn 300.
+export const MAX = { code: 50, text: 1000 };

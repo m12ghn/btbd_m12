@@ -1,0 +1,14 @@
+# CHANGELOG
+
+## 0.3.0 – 07/12/2026
+- Áp dụng `docs/UI-UX-RULES.md`: thêm bộ dùng chung `PageHead`, `FilterBar` (khoảng ngày, ô tìm, ⚙ Bộ lọc, chip, Xem / ↺ Đặt lại, lưu trên URL), `TableTools` (25/50 dòng, pager, Tải Excel đủ N dòng), `useDialog`, `Msg`, `EmptyState`, `lib/fmt.ts`, `lib/perm.ts` (`canAccess`).
+- Báo cáo công việc: bỏ `alert/confirm`, báo kết quả inline; nút gửi chỉ bật khi đủ ô bắt buộc, lỗi hiện tại ô; `maxLength`; nút "Hủy"; mã hiển thị CV-0001; bảng chi tiết có phân trang và xuất Excel; trạng thái rỗng / lỗi có hướng dẫn.
+- Điện thoại: chữ ô nhập 16px, nút ≥ 44px, hộp thoại dạng tấm trượt, bảng chuyển thành thẻ, không cuộn ngang.
+- Hiện số phiên bản trên thanh trên cùng.
+
+## 0.2.0 – 07/12/2026
+- Tab Báo cáo công việc: tạo / sửa (có log) / hoàn tất, ảnh + video tối đa 10 file.
+- Chuyển dữ liệu sang schema `btbd_m12` trên project Supabase dùng chung.
+
+## 0.1.0 – 07/12/2026
+- Khung app: đăng nhập Google / OTP chỉ nhận @ghn.vn, 6 tab.

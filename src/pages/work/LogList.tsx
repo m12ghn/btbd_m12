@@ -1,21 +1,23 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
-import { FIELD_LABEL, TASK_TYPES, WAREHOUSES, fmt, label } from './constants';
+import { fmtDT } from '../../lib/fmt';
+import { FIELD_LABEL, STATUS, TASK_TYPES, WAREHOUSES, label } from './constants';
 
 type Log = { id: number; action: string; changes: Record<string, { old: unknown; new: unknown }> | null; changed_at: string; changer: { full_name: string | null; email: string } | null };
 
 const ACTION: Record<string, string> = { create: 'Tạo', edit: 'Sửa', complete: 'Hoàn tất', reopen: 'Mở lại' };
 
 const show = (field: string, v: unknown): string => {
-  if (v === null || v === undefined || v === '') return '(trống)';
+  if (v === null || v === undefined || v === '') return '—';
   if (field === 'task_type') return label(TASK_TYPES, String(v));
   if (field === 'warehouse') return label(WAREHOUSES, String(v));
-  if (field === 'started_at') return fmt(String(v));
-  if (field === 'status') return v === 'done' ? 'Hoàn tất' : 'Đang làm';
+  if (field === 'started_at') return fmtDT(String(v));
+  if (field === 'status') return STATUS[String(v)]?.[0] ?? String(v);
   if (field === 'media') return `${(v as unknown[]).length} file`;
   return String(v);
 };
 
+/** Lưu vết (§9), hiện ở cuối trang chi tiết */
 export default function LogList({ reportId }: { reportId: string }) {
   const [logs, setLogs] = useState<Log[]>([]);
   useEffect(() => {
@@ -30,7 +32,7 @@ export default function LogList({ reportId }: { reportId: string }) {
       <h4>Lịch sử thay đổi</h4>
       {logs.map((l) => (
         <div key={l.id} className="log">
-          <div className="small"><b>{ACTION[l.action] ?? l.action}</b> · {l.changer?.full_name || l.changer?.email} · {fmt(l.changed_at)}</div>
+          <div className="small"><b>{ACTION[l.action] ?? l.action}</b> · {l.changer?.full_name || l.changer?.email} · {fmtDT(l.changed_at)}</div>
           {l.changes && l.action === 'edit' && (
             <ul className="small muted">
               {Object.entries(l.changes).map(([f, c]) => (
