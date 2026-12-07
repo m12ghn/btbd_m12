@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## 0.3.1 – 07/12/2026
+- Sửa lỗi đăng nhập lần đầu đôi khi không thấy tab nào: kiểm tra hồ sơ chạy 2 lần cùng lúc, lần tạo trùng ghi đè thành "không có hồ sơ". Nay gom về 1 lần, tạo trùng thì đọc lại.
+- Không tải được hồ sơ thì hiện màn hình báo lỗi kèm nút Thử lại / Đăng xuất, thay vì trang trống.
+
 ## 0.3.0 – 07/12/2026
 - Áp dụng `docs/UI-UX-RULES.md`: thêm bộ dùng chung `PageHead`, `FilterBar` (khoảng ngày, ô tìm, ⚙ Bộ lọc, chip, Xem / ↺ Đặt lại, lưu trên URL), `TableTools` (25/50 dòng, pager, Tải Excel đủ N dòng), `useDialog`, `Msg`, `EmptyState`, `lib/fmt.ts`, `lib/perm.ts` (`canAccess`).
 - Báo cáo công việc: bỏ `alert/confirm`, báo kết quả inline; nút gửi chỉ bật khi đủ ô bắt buộc, lỗi hiện tại ô; `maxLength`; nút "Hủy"; mã hiển thị CV-0001; bảng chi tiết có phân trang và xuất Excel; trạng thái rỗng / lỗi có hướng dẫn.

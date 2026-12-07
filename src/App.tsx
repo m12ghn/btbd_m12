@@ -7,9 +7,17 @@ import Placeholder from './pages/Placeholder';
 import WorkReportPage from './pages/work/WorkReportPage';
 
 export default function App() {
-  const { session, loading } = useAuth();
+  const { session, profile, loading, error, signOut } = useAuth();
   if (loading) return <div className="center muted">Đang tải…</div>;
   if (!session) return <LoginPage />;
+  if (!profile) return (
+    <div className="login"><div className="card login-card">
+      <h1>BTBD Kho M12</h1>
+      <p className="error">{error ?? 'Chưa tải được hồ sơ.'}</p>
+      <button className="btn primary block" onClick={() => location.assign('/')}>Thử lại</button>
+      <button className="btn block" onClick={signOut}>Đăng xuất</button>
+    </div></div>
+  );
   return (
     <Routes>
       <Route element={<AppLayout />}>
