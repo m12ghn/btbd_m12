@@ -8,7 +8,8 @@ export type Profile = {
   full_name: string | null;
   avatar_url: string | null;
   role: 'staff' | 'lead' | 'manager' | 'dev';
-  warehouse_id: string | null;
+  warehouse: string | null;
+  active: boolean;
 };
 
 type Ctx = {
@@ -40,7 +41,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       setSession(s);
       if (s) {
-        const { data } = await supabase.from('profiles').select('*').eq('id', s.user.id).maybeSingle();
+        let { data } = await supabase.from('profiles').select('*').eq('id', s.user.id).maybeSingle();
+        if (!data) {
+          // Lần đầu vào BTBD: tự tạo hồ sơ (role staff)
+          const meta = s.user.user_metadata ?? {};
+          const ins = await supabase.from('profiles').insert({
+            id: s.user.id,
+            email: s.user.email!.toLowerCase(),
+            full_name: meta.full_name ?? meta.name ?? null,
+            avatar_url: meta.avatar_url ?? null,
+          }).select('*').maybeSingle();
+          data = ins.data;
+          if (ins.error) setError('Không tạo được hồ sơ: ' + ins.error.message);
+        }
         setProfile(data as Profile | null);
       } else {
         setProfile(null);

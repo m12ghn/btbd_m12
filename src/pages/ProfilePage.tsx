@@ -10,7 +10,7 @@ export default function ProfilePage() {
       {profile?.avatar_url && <img className="avatar" src={profile.avatar_url} alt="" />}
       <p><b>Họ tên:</b> {profile?.full_name || '—'}</p>
       <p><b>Email:</b> {session?.user.email}</p>
-      <p><b>Vai trò:</b> {profile ? ROLE_LABEL[profile.role] : 'Chưa có hồ sơ (chạy migration-001)'}</p>
+      <p><b>Vai trò:</b> {profile ? ROLE_LABEL[profile.role] : 'Chưa có hồ sơ'}</p>
     </div>
   );
 }

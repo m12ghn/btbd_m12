@@ -11,7 +11,7 @@ npm run dev
 ```
 
 ## Supabase
-Chạy lần lượt các file `supabase/migration-0xx-*.sql` trong SQL Editor.
+Dùng chung project với FleetOps, mọi bảng nằm trong schema `btbd_m12` (phải thêm vào Settings → Data API → Exposed schemas). Chạy lần lượt `supabase/migration-0xx-*.sql`.
 
 ## Tab
 Cá nhân · Checklist đầu ca · Báo cáo công việc · Xuất nhập kho · Nghiệm thu · Kế hoạch BTBD

@@ -1,7 +1,7 @@
 import { supabase } from '../../lib/supabase';
 import { MAX_VIDEO_BYTES, type MediaItem } from './constants';
 
-const BUCKET = 'work-media';
+const BUCKET = 'btbd-work-media';
 
 // Thu nhỏ ảnh về cạnh dài 1600px, JPEG 0.8 để tiết kiệm dung lượng
 async function shrinkImage(file: File): Promise<Blob> {

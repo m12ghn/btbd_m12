@@ -1,90 +1,66 @@
--- migration-001: kho, hồ sơ người dùng, chặn email ngoài @ghn.vn
--- Chạy một lần trong Supabase SQL Editor.
+-- migration-001 (BTBD): dùng chung project Supabase với FleetOps, mọi thứ nằm trong schema btbd_m12.
+-- KHÔNG đụng bảng/trigger/policy của schema public.
 
-create table if not exists public.warehouses (
-  id uuid primary key default gen_random_uuid(),
-  code text unique not null,
-  name text not null,
-  created_at timestamptz default now()
-);
+create schema if not exists btbd_m12;
+grant usage on schema btbd_m12 to authenticated, service_role;
+alter default privileges in schema btbd_m12 grant select, insert, update on tables to authenticated;
+alter default privileges in schema btbd_m12 grant all on tables to service_role;
+alter default privileges in schema btbd_m12 grant usage, select on sequences to authenticated, service_role;
 
-create table if not exists public.profiles (
+create table if not exists btbd_m12.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   email text unique not null,
   full_name text,
   avatar_url text,
   phone text,
   role text not null default 'staff' check (role in ('staff','lead','manager','dev')),
-  warehouse_id uuid references public.warehouses(id),
+  warehouse text check (warehouse in ('HCM20','SONG_THAN','TAN_KIM')),
+  active boolean not null default true,
   created_at timestamptz default now()
 );
+alter table btbd_m12.profiles enable row level security;
+grant select, insert, update on btbd_m12.profiles to authenticated;
 
-alter table public.warehouses enable row level security;
-alter table public.profiles enable row level security;
-
--- Vai trò của người đang đăng nhập (security definer để tránh vòng lặp RLS)
-create or replace function public.my_role() returns text
-language sql stable security definer set search_path = public as $$
-  select role from public.profiles where id = auth.uid()
+-- Là thành viên BTBD đang hoạt động? (dùng trong mọi policy, để user FleetOps không đọc được dữ liệu BTBD)
+create or replace function btbd_m12.is_member() returns boolean
+language sql stable security definer set search_path = btbd_m12 as $$
+  select exists (select 1 from btbd_m12.profiles where id = auth.uid() and active)
 $$;
+create or replace function btbd_m12.my_role() returns text
+language sql stable security definer set search_path = btbd_m12 as $$
+  select role from btbd_m12.profiles where id = auth.uid() and active
+$$;
+grant execute on function btbd_m12.is_member(), btbd_m12.my_role() to authenticated;
 
--- profiles: ai cũng xem được hồ sơ của mình; lead trở lên xem tất cả
-drop policy if exists profiles_select on public.profiles;
-create policy profiles_select on public.profiles for select to authenticated
-  using (id = auth.uid() or public.my_role() in ('lead','manager','dev'));
+drop policy if exists profiles_select on btbd_m12.profiles;
+create policy profiles_select on btbd_m12.profiles for select to authenticated
+  using (id = auth.uid() or btbd_m12.is_member());
 
--- Tự sửa tên/số điện thoại của mình (không tự đổi role, xem trigger bên dưới)
-drop policy if exists profiles_update_self on public.profiles;
-create policy profiles_update_self on public.profiles for update to authenticated
-  using (id = auth.uid()) with check (id = auth.uid());
+-- Người đăng nhập bằng Google/OTP @ghn.vn lần đầu: app tự tạo hồ sơ của chính mình (role staff)
+drop policy if exists profiles_insert_self on btbd_m12.profiles;
+create policy profiles_insert_self on btbd_m12.profiles for insert to authenticated
+  with check (id = auth.uid() and lower(email) = lower(auth.jwt()->>'email')
+              and lower(email) like '%@ghn.vn' and role = 'staff' and active);
 
--- manager/dev sửa được hồ sơ người khác (gán role, kho)
-drop policy if exists profiles_update_admin on public.profiles;
-create policy profiles_update_admin on public.profiles for update to authenticated
-  using (public.my_role() in ('manager','dev')) with check (true);
+drop policy if exists profiles_update on btbd_m12.profiles;
+create policy profiles_update on btbd_m12.profiles for update to authenticated
+  using (id = auth.uid() or btbd_m12.my_role() in ('manager','dev'))
+  with check (id = auth.uid() or btbd_m12.my_role() in ('manager','dev'));
 
--- Chặn người thường tự nâng role / đổi kho
-create or replace function public.guard_profile_update() returns trigger
-language plpgsql security definer set search_path = public as $$
+-- Người thường không tự đổi role/kho/email/active
+create or replace function btbd_m12.guard_profile_update() returns trigger
+language plpgsql security definer set search_path = btbd_m12 as $$
 begin
-  if (new.role is distinct from old.role or new.warehouse_id is distinct from old.warehouse_id or new.email is distinct from old.email)
-     and coalesce(public.my_role(), '') not in ('manager','dev')
-     and auth.uid() is not null then
-    raise exception 'Không có quyền đổi vai trò/kho/email';
+  if (new.role is distinct from old.role or new.warehouse is distinct from old.warehouse
+      or new.email is distinct from old.email or new.active is distinct from old.active)
+     and auth.uid() is not null and coalesce(btbd_m12.my_role(), '') not in ('manager','dev') then
+    raise exception 'Không có quyền đổi vai trò/kho/email/trạng thái';
   end if;
   return new;
 end $$;
-drop trigger if exists trg_guard_profile_update on public.profiles;
-create trigger trg_guard_profile_update before update on public.profiles
-  for each row execute function public.guard_profile_update();
+drop trigger if exists trg_guard_profile_update on btbd_m12.profiles;
+create trigger trg_guard_profile_update before update on btbd_m12.profiles
+  for each row execute function btbd_m12.guard_profile_update();
 
--- warehouses: mọi người đăng nhập xem được; manager/dev quản lý
-drop policy if exists warehouses_select on public.warehouses;
-create policy warehouses_select on public.warehouses for select to authenticated using (true);
-drop policy if exists warehouses_write on public.warehouses;
-create policy warehouses_write on public.warehouses for all to authenticated
-  using (public.my_role() in ('manager','dev')) with check (public.my_role() in ('manager','dev'));
-
--- Khi có tài khoản mới: chặn email ngoài @ghn.vn, tạo profile
-create or replace function public.handle_new_user() returns trigger
-language plpgsql security definer set search_path = public as $$
-begin
-  if lower(coalesce(new.email, '')) not like '%@ghn.vn' then
-    raise exception 'Chỉ chấp nhận email @ghn.vn';
-  end if;
-  insert into public.profiles (id, email, full_name, avatar_url)
-  values (
-    new.id,
-    lower(new.email),
-    coalesce(new.raw_user_meta_data->>'full_name', new.raw_user_meta_data->>'name'),
-    new.raw_user_meta_data->>'avatar_url'
-  )
-  on conflict (id) do nothing;
-  return new;
-end $$;
-drop trigger if exists on_auth_user_created on auth.users;
-create trigger on_auth_user_created after insert on auth.users
-  for each row execute function public.handle_new_user();
-
--- Sau khi chính anh đăng nhập lần đầu, chạy dòng sau để làm dev:
--- update public.profiles set role = 'dev' where email = 'EMAIL_CUA_ANH@ghn.vn';
+-- Sau khi anh đăng nhập lần đầu:
+-- update btbd_m12.profiles set role = 'dev' where email = 'EMAIL_CUA_ANH@ghn.vn';
