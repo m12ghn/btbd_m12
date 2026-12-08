@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## 0.5.0 – 08/12/2026
+- Tab **Nghiệm thu**: Phiếu Nghiệm Thu Và Bàn Giao theo mẫu Google Form (Mã số phiếu, Mã số thiết bị, Máy móc thiết bị, Nhân viên bảo trì, Nguyên nhân, Biện pháp, Ngày/giờ bắt đầu, Ngày/giờ kết thúc).
+  - Mã số thiết bị đưa lên vị trí 2, gõ hoặc chọn từ danh mục MMTB; Máy móc thiết bị (vị trí 3) tự điền theo mã.
+  - Danh sách phiếu: lọc theo ngày, tìm kiếm, trạng thái lên sheet, tải Excel.
+- Lưu ở `btbd_m12.acceptances` (migration-004); nội dung phiếu khoá sau khi gửi.
+- Đẩy phiếu sang Google Sheet "[M12] - BTBD NGHIỆM THU" (tab report) qua `api/acceptance-sync.js` + Apps Script (`docs/apps-script-nghiem-thu.gs`). Lỗi thì phiếu vẫn lưu, có nút "Đẩy lại".
+
 ## 0.4.0 – 08/12/2026
 - Báo cáo công việc: nút "Tạo công việc" đổi thành "Tạo báo cáo".
 - Mã MMTB / Mã lỗi: gõ hoặc chọn từ danh sách gợi ý (118 mã MMTB từ tab Machine List, 72 mã lỗi từ tab Error List, cột C), lưu ở bảng `btbd_m12.catalog_items` (migration-003).

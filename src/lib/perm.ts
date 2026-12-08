@@ -14,6 +14,7 @@ export const PERMS = {
   'work.export': ALL,
   'inventory.view': ALL,
   'acceptance.view': ALL,
+  'acceptance.create': ALL,
   'plan.view': ALL,
 } satisfies Record<string, Role[]>;
 
