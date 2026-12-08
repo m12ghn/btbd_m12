@@ -14,7 +14,7 @@ export const WAREHOUSES = [
 ] as const;
 
 export const FIELD_LABEL: Record<string, string> = {
-  task_type: 'Loại hình', started_at: 'Bắt đầu', warehouse: 'Kho', asset_code: 'Mã MMTB',
+  task_type: 'Loại hình', started_at: 'Bắt đầu', ended_at: 'Kết thúc', warehouse: 'Kho', asset_code: 'Mã MMTB',
   error_code: 'Mã lỗi', content: 'Nội dung', cause_action: 'Nguyên nhân & biện pháp',
   media: 'Ảnh/video', status: 'Trạng thái',
 };
@@ -29,6 +29,7 @@ export type WorkReport = {
   code: number;
   task_type: string;
   started_at: string;
+  ended_at: string | null;
   warehouse: string;
   asset_code: string | null;
   error_code: string | null;

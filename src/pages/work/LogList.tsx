@@ -11,7 +11,7 @@ const show = (field: string, v: unknown): string => {
   if (v === null || v === undefined || v === '') return '—';
   if (field === 'task_type') return label(TASK_TYPES, String(v));
   if (field === 'warehouse') return label(WAREHOUSES, String(v));
-  if (field === 'started_at') return fmtDT(String(v));
+  if (field === 'started_at' || field === 'ended_at') return fmtDT(String(v));
   if (field === 'status') return STATUS[String(v)]?.[0] ?? String(v);
   if (field === 'media') return `${(v as unknown[]).length} file`;
   return String(v);

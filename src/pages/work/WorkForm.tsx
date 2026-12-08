@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { code, fromLocalInput, toLocalInput } from '../../lib/fmt';
 import Msg, { type MsgState } from '../../components/Msg';
@@ -14,6 +14,12 @@ export default function WorkForm({ report, onClose, onSaved }: Props) {
   const [taskType, setTaskType] = useState(report?.task_type ?? '');
   const [startedAt, setStartedAt] = useState(toLocalInput(report ? report.started_at : new Date()));
   const [warehouse, setWarehouse] = useState(report?.warehouse ?? '');
+  const [endedAt, setEndedAt] = useState(report?.ended_at ? toLocalInput(report.ended_at) : '');
+  const [catalog, setCatalog] = useState<{ kind: string; code: string; name: string | null; grp: string | null }[]>([]);
+  useEffect(() => {
+    supabase.from('catalog_items').select('kind,code,name,grp').eq('active', true).order('code')
+      .then(({ data }) => setCatalog(data ?? []));
+  }, []);
   const [assetCode, setAssetCode] = useState(report?.asset_code ?? '');
   const [errorCode, setErrorCode] = useState(report?.error_code ?? '');
   const [content, setContent] = useState(report?.content ?? '');
@@ -30,11 +36,12 @@ export default function WorkForm({ report, onClose, onSaved }: Props) {
     const e: Record<string, string> = {};
     if (!taskType) e.taskType = 'Chọn loại hình công việc';
     if (!startedAt) e.startedAt = 'Nhập ngày giờ bắt đầu';
+    if (endedAt && startedAt && endedAt < startedAt) e.endedAt = 'Kết thúc phải sau Bắt đầu';
     if (!warehouse) e.warehouse = 'Chọn kho';
     if (!content.trim()) e.content = 'Nhập nội dung công việc';
     if (!causeAction.trim()) e.causeAction = 'Nhập nguyên nhân và biện pháp';
     return e;
-  }, [taskType, startedAt, warehouse, content, causeAction]);
+  }, [taskType, startedAt, endedAt, warehouse, content, causeAction]);
   const valid = Object.keys(errs).length === 0;
   const fe = (k: string) => (touched[k] && errs[k] ? <span className="field-err">{errs[k]}</span> : null);
   const touch = (k: string) => () => setTouched((t) => ({ ...t, [k]: true }));
@@ -65,6 +72,7 @@ export default function WorkForm({ report, onClose, onSaved }: Props) {
     const row = {
       task_type: taskType,
       started_at: fromLocalInput(startedAt),
+      ended_at: endedAt ? fromLocalInput(endedAt) : null,
       warehouse,
       asset_code: assetCode.trim() || null,
       error_code: errorCode.trim() || null,
@@ -84,7 +92,7 @@ export default function WorkForm({ report, onClose, onSaved }: Props) {
   return (
     <div className="msheet-scrim" onClick={onClose}>
       <div className="msheet form-sheet" role="dialog" aria-modal onClick={(e) => e.stopPropagation()}>
-        <h3>{editing ? `Sửa công việc ${code('CV', report!.code)}` : 'Tạo công việc'}</h3>
+        <h3>{editing ? `Sửa báo cáo ${code('CV', report!.code)}` : 'Tạo báo cáo'}</h3>
 
         <label className="field">Loại hình công việc *
           <select className="input" value={taskType} onChange={(e) => setTaskType(e.target.value)} onBlur={touch('taskType')}>
@@ -99,6 +107,13 @@ export default function WorkForm({ report, onClose, onSaved }: Props) {
           {fe('startedAt')}
         </label>
 
+        <label className="field">Ngày giờ kết thúc
+          <input className="input" type="datetime-local" value={endedAt} min={startedAt} onChange={(e) => setEndedAt(e.target.value)} onBlur={touch('endedAt')} />
+          {endedAt ? <span className="small muted">Có ngày kết thúc → báo cáo tự chuyển <b>Hoàn tất</b>. <button type="button" className="link" onClick={() => setEndedAt('')}>Xoá</button></span>
+            : <span className="small muted">Không bắt buộc. Điền thì báo cáo tự Hoàn tất.</span>}
+          {fe('endedAt')}
+        </label>
+
         <label className="field">Kho *
           <select className="input" value={warehouse} onChange={(e) => setWarehouse(e.target.value)} onBlur={touch('warehouse')}>
             <option value="">— Chọn kho —</option>
@@ -109,10 +124,12 @@ export default function WorkForm({ report, onClose, onSaved }: Props) {
 
         <div className="row2">
           <label className="field">Mã số MMTB
-            <input className="input" value={assetCode} maxLength={MAX.code} onChange={(e) => setAssetCode(e.target.value)} />
+            <input className="input" list="dl-machine" placeholder="Gõ hoặc chọn" value={assetCode} maxLength={MAX.code} onChange={(e) => setAssetCode(e.target.value.toUpperCase())} />
+            <datalist id="dl-machine">{catalog.filter((c) => c.kind === 'machine').map((c) => <option key={c.code} value={c.code}>{c.name} · {c.grp}</option>)}</datalist>
           </label>
           <label className="field">Mã lỗi
-            <input className="input" value={errorCode} maxLength={MAX.code} onChange={(e) => setErrorCode(e.target.value)} />
+            <input className="input" list="dl-error" placeholder="Gõ hoặc chọn" value={errorCode} maxLength={MAX.code} onChange={(e) => setErrorCode(e.target.value.toUpperCase())} />
+            <datalist id="dl-error">{catalog.filter((c) => c.kind === 'error').map((c) => <option key={c.code} value={c.code}>{c.grp}</option>)}</datalist>
           </label>
         </div>
 
@@ -152,7 +169,7 @@ export default function WorkForm({ report, onClose, onSaved }: Props) {
           <button className="btn" onClick={onClose}>Hủy</button>
           <button className="btn primary" disabled={!valid || saving || uploading > 0} onClick={save}
             title={!valid ? 'Điền đủ các ô có dấu *' : undefined}>
-            {saving ? 'Đang lưu…' : editing ? 'Lưu thay đổi' : 'Tạo công việc'}
+            {saving ? 'Đang lưu…' : editing ? 'Lưu thay đổi' : endedAt ? 'Tạo & Hoàn tất' : 'Tạo báo cáo'}
           </button>
         </div>
 

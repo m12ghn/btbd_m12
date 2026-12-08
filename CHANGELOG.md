@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## 0.4.0 – 08/12/2026
+- Báo cáo công việc: nút "Tạo công việc" đổi thành "Tạo báo cáo".
+- Mã MMTB / Mã lỗi: gõ hoặc chọn từ danh sách gợi ý (118 mã MMTB từ tab Machine List, 72 mã lỗi từ tab Error List, cột C), lưu ở bảng `btbd_m12.catalog_items` (migration-003).
+- Thêm "Ngày giờ kết thúc" (không bắt buộc): điền thì báo cáo tự Hoàn tất. Bấm Hoàn tất mà chưa có giờ kết thúc thì lấy giờ hiện tại. Cột Kết thúc có trong file Excel.
+
 ## 0.3.1 – 07/12/2026
 - Sửa lỗi đăng nhập lần đầu đôi khi không thấy tab nào: kiểm tra hồ sơ chạy 2 lần cùng lúc, lần tạo trùng ghi đè thành "không có hồ sơ". Nay gom về 1 lần, tạo trùng thì đọc lại.
 - Không tải được hồ sơ thì hiện màn hình báo lỗi kèm nút Thử lại / Đăng xuất, thay vì trang trống.

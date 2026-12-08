@@ -48,6 +48,7 @@ const XLSX: XlsxCol<Row>[] = [
   { header: 'Loại hình', value: (r) => label(TASK_TYPES, r.task_type), width: 40 },
   { header: 'Kho', value: (r) => label(WAREHOUSES, r.warehouse), width: 12 },
   { header: 'Bắt đầu', value: (r) => fmtDT(r.started_at), width: 17 },
+  { header: 'Kết thúc', value: (r) => (r.ended_at ? fmtDT(r.ended_at) : ''), width: 17 },
   { header: 'Mã MMTB', value: (r) => r.asset_code, width: 14 },
   { header: 'Mã lỗi', value: (r) => r.error_code, width: 12 },
   { header: 'Nội dung', value: (r) => r.content, width: 50 },
@@ -116,7 +117,7 @@ export default function WorkReportPage() {
   return (
     <div>
       <PageHead eyebrow="BTBD Kho · Báo cáo công việc" title="Báo cáo công việc" sub={sub}
-        actions={canAccess(profile, 'work.create') && <button className="btn primary" onClick={() => setForm({})}>+ Tạo công việc</button>} />
+        actions={canAccess(profile, 'work.create') && <button className="btn primary" onClick={() => setForm({})}>+ Tạo báo cáo</button>} />
 
       <div className="stickytop">
         <FilterBar value={filters} defaults={DEFAULTS} onApply={applyFilters}
@@ -140,7 +141,7 @@ export default function WorkReportPage() {
           Không có công việc nào khớp bộ lọc.{' '}
           {isFiltered
             ? <>Hãy đổi khoảng ngày hoặc <button className="link" onClick={() => applyFilters(DEFAULTS)}>Xóa bộ lọc</button>.</>
-            : canAccess(profile, 'work.create') && <>Bấm <button className="link" onClick={() => setForm({})}>+ Tạo công việc</button> để thêm việc mới.</>}
+            : canAccess(profile, 'work.create') && <>Bấm <button className="link" onClick={() => setForm({})}>+ Tạo báo cáo</button> để thêm việc mới.</>}
         </EmptyState>
       ) : (
         <>
