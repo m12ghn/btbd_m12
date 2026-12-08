@@ -3,6 +3,8 @@ import { supabase } from '../../lib/supabase';
 import { code, fromLocalInput, toLocalInput } from '../../lib/fmt';
 import Msg, { type MsgState } from '../../components/Msg';
 import DateTimeQuick, { nowLocal } from '../../components/DateTimeQuick';
+import MediaPicker from '../work/MediaPicker';
+import type { MediaItem } from '../work/constants';
 import { PRIORITY, type Issue, type Member, memberName } from './constants';
 
 type Machine = { code: string; name: string | null; grp: string | null };
@@ -20,6 +22,8 @@ export default function IssueForm({ issue, members, onClose, onSaved }: Props) {
     return m ? '@' + memberName(m) : '';
   });
   const [completedAt, setCompletedAt] = useState(issue?.completed_at ? toLocalInput(issue.completed_at) : '');
+  const [media, setMedia] = useState<MediaItem[]>(issue?.media ?? []);
+  const [uploading, setUploading] = useState(0);
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<MsgState>(null);
@@ -65,6 +69,7 @@ export default function IssueForm({ issue, members, onClose, onSaved }: Props) {
       priority,
       assignee_id: assigneeId ?? null,
       completed_at: completedAt ? fromLocalInput(completedAt) : null,
+      media,
     };
     const res = editing
       ? await supabase.from('shift_issues').update(row).eq('id', issue!.id).select('code').single()
@@ -104,6 +109,8 @@ export default function IssueForm({ issue, members, onClose, onSaved }: Props) {
           </div>
         </div>
 
+        <MediaPicker media={media} setMedia={setMedia} onUploading={setUploading} />
+
         <label className="field">Giao cho
           <input className="input" list="dl-si-member" placeholder="@ tên người được giao (để trống nếu chưa giao)" value={assignee}
             onChange={(e) => { const v = e.target.value; setAssignee(v && !v.startsWith('@') ? '@' + v : v); }} onBlur={touch('assignee')} />
@@ -122,7 +129,7 @@ export default function IssueForm({ issue, members, onClose, onSaved }: Props) {
         <Msg m={msg} />
         <div className="dialog-actions">
           <button className="btn" onClick={onClose}>Hủy</button>
-          <button className="btn primary" disabled={!valid || saving} onClick={save} title={!valid ? 'Điền đủ các ô có dấu *' : undefined}>
+          <button className="btn primary" disabled={!valid || saving || uploading > 0} onClick={save} title={!valid ? 'Điền đủ các ô có dấu *' : undefined}>
             {saving ? 'Đang lưu…' : editing ? 'Lưu thay đổi' : 'Ghi nhận'}
           </button>
         </div>

@@ -2,9 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { code, fromLocalInput, toLocalInput } from '../../lib/fmt';
 import Msg, { type MsgState } from '../../components/Msg';
-import { MAX, MAX_FILES, TASK_TYPES, WAREHOUSES, type MediaItem, type WorkReport } from './constants';
-import { checkFile, uploadFile } from './media';
-import MediaGrid from './MediaGrid';
+import { MAX, TASK_TYPES, WAREHOUSES, type MediaItem, type WorkReport } from './constants';
+import MediaPicker from './MediaPicker';
 import LogList from './LogList';
 
 type Props = { report?: WorkReport; onClose: () => void; onSaved: (t: string) => void };
@@ -28,7 +27,6 @@ export default function WorkForm({ report, onClose, onSaved }: Props) {
   const [uploading, setUploading] = useState(0);
   const [saving, setSaving] = useState(false);
   const [touched, setTouched] = useState<Record<string, boolean>>({});
-  const [mediaErr, setMediaErr] = useState<string | null>(null);
   const [msg, setMsg] = useState<MsgState>(null);
 
   // Lỗi từng ô bắt buộc (§11): hiện inline ngay dưới ô
@@ -45,25 +43,6 @@ export default function WorkForm({ report, onClose, onSaved }: Props) {
   const valid = Object.keys(errs).length === 0;
   const fe = (k: string) => (touched[k] && errs[k] ? <span className="field-err">{errs[k]}</span> : null);
   const touch = (k: string) => () => setTouched((t) => ({ ...t, [k]: true }));
-
-  const addFiles = async (files: FileList | null) => {
-    if (!files) return;
-    const list = Array.from(files);
-    if (media.length + list.length > MAX_FILES) return setMediaErr(`Tối đa ${MAX_FILES} ảnh/video, còn được thêm ${MAX_FILES - media.length}.`);
-    for (const f of list) { const e = checkFile(f); if (e) return setMediaErr(e); }
-    setMediaErr(null);
-    setUploading((n) => n + list.length);
-    for (const f of list) {
-      try {
-        const item = await uploadFile(f);
-        setMedia((m) => [...m, item]);
-      } catch (e) {
-        setMediaErr((e as Error).message);
-      } finally {
-        setUploading((n) => n - 1);
-      }
-    }
-  };
 
   const save = async () => {
     if (!valid) return;
@@ -145,24 +124,7 @@ export default function WorkForm({ report, onClose, onSaved }: Props) {
           {fe('causeAction')}
         </label>
 
-        <div className="field">Ảnh / video ({media.length}/{MAX_FILES}) · video tối đa 50MB
-          <MediaGrid items={media} onRemove={(i) => setMedia((m) => m.filter((_, j) => j !== i))} />
-          {media.length < MAX_FILES && (
-            <div className="upload-row">
-              <label className="btn">📷 Chụp ảnh
-                <input hidden type="file" accept="image/*" capture="environment" onChange={(e) => { addFiles(e.target.files); e.target.value = ''; }} />
-              </label>
-              <label className="btn">🎥 Quay video
-                <input hidden type="file" accept="video/*" capture="environment" onChange={(e) => { addFiles(e.target.files); e.target.value = ''; }} />
-              </label>
-              <label className="btn">🖼️ Chọn từ máy
-                <input hidden type="file" accept="image/*,video/*" multiple onChange={(e) => { addFiles(e.target.files); e.target.value = ''; }} />
-              </label>
-            </div>
-          )}
-          {uploading > 0 && <span className="small muted">Đang tải lên {uploading} file…</span>}
-          {mediaErr && <span className="field-err">{mediaErr}</span>}
-        </div>
+        <MediaPicker media={media} setMedia={setMedia} onUploading={setUploading} />
 
         <Msg m={msg} />
         <div className="dialog-actions">

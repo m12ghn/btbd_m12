@@ -49,6 +49,7 @@ const XLSX: XlsxCol<IssueRow>[] = [
   { header: 'Ghi nhận lúc', value: (r) => fmtDT(r.created_at), width: 17 },
   { header: 'Hoàn tất lúc', value: (r) => (r.completed_at ? fmtDT(r.completed_at) : null), width: 17 },
   { header: 'Người hoàn tất', value: (r) => (r.completer ? memberName(r.completer) : null), width: 22 },
+  { header: 'Số ảnh/video', value: (r) => r.media?.length ?? 0, width: 12 },
 ];
 
 export default function ChecklistPage() {

@@ -1,3 +1,5 @@
+import type { MediaItem } from '../work/constants';
+
 export const PRIORITY = [
   { value: 'low', label: 'Thấp', tone: 'muted' },
   { value: 'medium', label: 'Trung bình', tone: 'warn' },
@@ -23,6 +25,7 @@ export type Issue = {
   completed_by: string | null;
   created_by: string;
   created_at: string;
+  media: MediaItem[];
 };
 
 export const ISSUE_SELECT =

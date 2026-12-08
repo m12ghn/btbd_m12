@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## 0.6.1 – 08/12/2026
+- Checklist ca: sự vụ có ảnh/video giống Báo cáo công việc (Chụp ảnh, Quay video, Chọn từ máy; tối đa 10 file, video ≤ 50MB, ảnh tự thu nhỏ). Xem ảnh khi mở chi tiết, Excel có cột Số ảnh/video. Cột `media` (migration-006).
+- Tách phần chọn ảnh thành `MediaPicker` dùng chung.
+
 ## 0.6.0 – 08/12/2026
 - Tab **Checklist ca**: nút "+ Ghi nhận sự vụ" với Mã thiết bị (gõ/chọn từ danh mục), Tên thiết bị (tự điền theo mã), Mô tả sự vụ, Độ ưu tiên (Thấp / Trung bình / Cao), Giao cho (@tên), Ngày hoàn tất (để trống được; điền thì tự Hoàn tất, xoá thì mở lại).
   - Danh sách: lọc theo ngày ghi nhận, trạng thái, ưu tiên, "Giao cho tôi"/"Chưa giao"; nút Hoàn tất, sửa, tải Excel. Bảng `btbd_m12.shift_issues` (migration-005).

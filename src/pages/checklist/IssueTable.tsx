@@ -3,6 +3,7 @@ import { supabase } from '../../lib/supabase';
 import { code, fmtDT, fmtT } from '../../lib/fmt';
 import { useDialog } from '../../components/Dialog';
 import type { MsgState } from '../../components/Msg';
+import MediaGrid from '../work/MediaGrid';
 import { ISSUE_STATUS, PRIORITY_MAP, memberName, type IssueRow } from './constants';
 
 type Props = {
@@ -50,6 +51,7 @@ export default function IssueTable({ rows, meId, canEdit, onEdit, onChanged }: P
                   <td data-l="Sự vụ" className="wr-main">
                     {(r.asset_code || r.machine) && <div className="small muted">{[r.asset_code, r.machine].filter(Boolean).join(' · ')}</div>}
                     <button className="wr-content" onClick={() => setOpenId(open ? null : r.id)} aria-expanded={open}>{r.description}</button>
+                    {r.media?.length > 0 && <div className="small muted">📎 {r.media.length}</div>}
                   </td>
                   <td data-l="Giao cho">{r.assignee ? <b className={mine ? 'me' : ''}>@{memberName(r.assignee)}</b> : <span className="muted">Chưa giao</span>}</td>
                   <td data-l="Ghi nhận">{fmtT(r.created_at)}<div className="small muted">{memberName(r.creator)}</div></td>
@@ -64,6 +66,7 @@ export default function IssueTable({ rows, meId, canEdit, onEdit, onChanged }: P
                 {open && (
                   <tr className="detail"><td colSpan={8}>
                     <div className="pre">{r.description}</div>
+                    <MediaGrid items={r.media ?? []} />
                     <div className="small muted">Ghi nhận: {memberName(r.creator)} · {fmtDT(r.created_at)}</div>
                   </td></tr>
                 )}
