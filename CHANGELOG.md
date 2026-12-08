@@ -1,11 +1,14 @@
 # CHANGELOG
 
+## 0.5.1 – 08/12/2026
+- Nghiệm thu: bỏ Apps Script, ghi Google Sheet bằng service account (biến `GOOGLE_SA_JSON`, `ACCEPTANCE_SHEET_ID`).
+
 ## 0.5.0 – 08/12/2026
 - Tab **Nghiệm thu**: Phiếu Nghiệm Thu Và Bàn Giao theo mẫu Google Form (Mã số phiếu, Mã số thiết bị, Máy móc thiết bị, Nhân viên bảo trì, Nguyên nhân, Biện pháp, Ngày/giờ bắt đầu, Ngày/giờ kết thúc).
   - Mã số thiết bị đưa lên vị trí 2, gõ hoặc chọn từ danh mục MMTB; Máy móc thiết bị (vị trí 3) tự điền theo mã.
   - Danh sách phiếu: lọc theo ngày, tìm kiếm, trạng thái lên sheet, tải Excel.
 - Lưu ở `btbd_m12.acceptances` (migration-004); nội dung phiếu khoá sau khi gửi.
-- Đẩy phiếu sang Google Sheet "[M12] - BTBD NGHIỆM THU" (tab report) qua `api/acceptance-sync.js` + Apps Script (`docs/apps-script-nghiem-thu.gs`). Lỗi thì phiếu vẫn lưu, có nút "Đẩy lại".
+- Ghi phiếu vào Google Sheet "[M12] - BTBD NGHIỆM THU" (tab report) qua `api/acceptance-sync.js` bằng Google service account (Sheets API, không dùng Apps Script). Lỗi thì phiếu vẫn lưu, có nút "Đẩy lại"; đẩy lại thì ghi đè đúng dòng cũ.
 
 ## 0.4.0 – 08/12/2026
 - Báo cáo công việc: nút "Tạo công việc" đổi thành "Tạo báo cáo".

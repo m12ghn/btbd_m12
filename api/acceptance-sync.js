@@ -1,6 +1,65 @@
-// POST /api/acceptance-sync { id } — đẩy 1 phiếu Nghiệm thu sang Google Sheet qua Apps Script web app.
+// POST /api/acceptance-sync { id } — ghi 1 phiếu Nghiệm thu vào Google Sheet bằng Google service account (Sheets API).
 // Đọc/ghi Supabase bằng CHÍNH token người dùng (RLS kiểm is_member), không dùng service_role.
-// Biến môi trường (Vercel): VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY, ACCEPTANCE_SCRIPT_URL, ACCEPTANCE_SCRIPT_SECRET.
+// Biến môi trường (Vercel, chỉ server):
+//   VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY
+//   GOOGLE_SA_JSON          = toàn bộ nội dung file khoá JSON của service account
+//   ACCEPTANCE_SHEET_ID     = ID Google Sheet "[M12] - BTBD NGHIỆM THU"
+//   ACCEPTANCE_SHEET_TAB    = tên tab (mặc định "report")
+import { createSign } from 'node:crypto';
+
+const HEADER = [
+  'Timestamp', 'Mã phiếu (app)', 'Voting code/Mã số phiếu', 'Equipment code/Mã số thiết bị', 'Machine/Máy móc thiết bị',
+  'Maintennance Staff/Nhân viên bảo trì', 'Cause/Nguyên nhân', 'Remedies/Biện pháp khắc phục',
+  'Implementation day/Ngày thực hiện', 'Begin/Thời gian bắt đầu', 'Finish day/Ngày hoàn thành', 'End/Thời gian kết thúc',
+  'Người nhập (email)', 'ID',
+];
+
+const b64u = (x) => Buffer.from(x).toString('base64url');
+
+/** Lấy access token Google từ service account (JWT RS256, không cần thư viện). */
+async function googleToken(sa) {
+  const now = Math.floor(Date.now() / 1000);
+  const head = b64u(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
+  const claim = b64u(JSON.stringify({
+    iss: sa.client_email, scope: 'https://www.googleapis.com/auth/spreadsheets',
+    aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600,
+  }));
+  const sig = createSign('RSA-SHA256').update(`${head}.${claim}`).sign(sa.private_key, 'base64url');
+  const r = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: `${head}.${claim}.${sig}` }),
+  });
+  const j = await r.json();
+  if (!j.access_token) throw new Error('service account không lấy được token Google');
+  return j.access_token;
+}
+
+/** Ghi dòng vào sheet; trùng ID (cột N) thì ghi đè dòng cũ. */
+async function writeRow(sheetId, tab, row) {
+  const sa = JSON.parse(process.env.GOOGLE_SA_JSON);
+  const token = await googleToken(sa);
+  const api = `https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values`;
+  const h = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
+  const q = (a1) => encodeURIComponent(`'${tab}'!${a1}`);
+
+  const r0 = await fetch(`${api}/${q('A1:N')}?majorDimension=COLUMNS`, { headers: h });
+  if (r0.status === 403) throw new Error(`chưa share sheet cho ${sa.client_email} (quyền Người chỉnh sửa)`);
+  if (!r0.ok) throw new Error(`Google Sheets lỗi ${r0.status}`);
+  const cols = (await r0.json()).values || [];
+  const colA = cols[0] || [];
+  const colN = cols[13] || [];
+
+  if (colA.length === 0) {
+    const rh = await fetch(`${api}/${q('A1:N1')}?valueInputOption=RAW`, { method: 'PUT', headers: h, body: JSON.stringify({ values: [HEADER] }) });
+    if (!rh.ok) throw new Error(`ghi tiêu đề lỗi ${rh.status}`);
+  }
+  const at = colN.indexOf(row[13]);
+  const r1 = at >= 1
+    ? await fetch(`${api}/${q(`A${at + 1}:N${at + 1}`)}?valueInputOption=RAW`, { method: 'PUT', headers: h, body: JSON.stringify({ values: [row] }) })
+    : await fetch(`${api}/${q('A1:N1')}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`, { method: 'POST', headers: h, body: JSON.stringify({ values: [row] }) });
+  if (!r1.ok) throw new Error(`ghi dòng lỗi ${r1.status}`);
+}
 
 const fmt = (iso, part) => {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {
@@ -16,9 +75,9 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ ok: false, error: 'Chỉ nhận POST' });
   const url = process.env.VITE_SUPABASE_URL;
   const anon = process.env.VITE_SUPABASE_ANON_KEY;
-  const scriptUrl = process.env.ACCEPTANCE_SCRIPT_URL;
-  const secret = process.env.ACCEPTANCE_SCRIPT_SECRET;
-  if (!scriptUrl || !secret) return res.status(503).json({ ok: false, error: 'chưa cấu hình kết nối Google Sheet' });
+  const sheetId = process.env.ACCEPTANCE_SHEET_ID;
+  const tab = process.env.ACCEPTANCE_SHEET_TAB || 'report';
+  if (!sheetId || !process.env.GOOGLE_SA_JSON) return res.status(503).json({ ok: false, error: 'chưa cấu hình kết nối Google Sheet' });
 
   const auth = req.headers.authorization || '';
   const id = req.body?.id;
@@ -49,16 +108,9 @@ export default async function handler(req, res) {
 
   let error = null;
   try {
-    const r2 = await fetch(scriptUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ secret, id: a.id, row: [...row, a.id] }),
-      redirect: 'follow',
-    });
-    const j = await r2.json().catch(() => null);
-    if (!j?.ok) error = j?.error || `Apps Script trả lỗi (${r2.status})`;
+    await writeRow(sheetId, tab, [...row, a.id]);
   } catch (e) {
-    error = 'không gọi được Apps Script';
+    error = e.message || 'lỗi ghi Google Sheet';
   }
 
   await fetch(`${url}/rest/v1/acceptances?id=eq.${id}`, {
