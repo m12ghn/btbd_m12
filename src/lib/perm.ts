@@ -7,6 +7,7 @@ const ALL: Role[] = ['staff', 'lead', 'manager', 'dev'];
 export const PERMS = {
   'profile.view': ALL,
   'checklist.view': ALL,
+  'checklist.edit': ALL,
   'work.view': ALL,
   'work.create': ALL,
   'work.edit': ALL,

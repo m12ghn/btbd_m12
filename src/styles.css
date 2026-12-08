@@ -152,3 +152,16 @@ textarea.input { resize:vertical; }
   .tabs-pill .tab.active { background:#fff1e8; }
   .tab-icon { font-size:16px; }
 }
+
+.chips.quick { margin-top:6px; }
+
+.seg { display:flex; gap:6px; }
+.seg-btn { flex:1; min-height:44px; border:1px solid var(--line, #ddd); background:#fff; border-radius:10px; font-size:15px; cursor:pointer; }
+.seg-btn.on { font-weight:600; border-width:2px; }
+.seg-btn.on.muted { border-color:#888; background:#f3f3f3; }
+.seg-btn.on.warn { border-color: var(--warn, #c98a00); background:#fff8e6; }
+.seg-btn.on.bad { border-color: var(--bad); background:#fdecec; color: var(--bad); }
+.tag.muted { background:#eee; color:#555; }
+.tag.bad { background:#fdecec; color: var(--bad); }
+.sec-title { font-size:17px; margin:20px 0 8px; display:flex; align-items:center; gap:8px; }
+b.me { color: var(--orange); }

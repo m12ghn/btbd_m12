@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../../lib/supabase';
-import { code, toLocalInput, fromLocalInput } from '../../lib/fmt';
+import { code, fromLocalInput } from '../../lib/fmt';
+import DateTimeQuick, { minusMin, nowLocal } from '../../components/DateTimeQuick';
 import { useAuth } from '../../auth/AuthProvider';
 import Msg, { type MsgState } from '../../components/Msg';
 import { syncToSheet } from './sync';
@@ -9,6 +10,10 @@ import { syncToSheet } from './sync';
 // riêng Mã số thiết bị đưa lên vị trí 2, Máy móc thiết bị vị trí 3 (tự điền theo mã).
 const FORM_STAFF = ['Nguyễn Thành Luân', 'Huỳnh Văn Hiếu', 'Đặng Phúc Khang'];
 const MAX = { code: 50, name: 200, text: 2000 };
+const dur = (a: string, b: string) => {
+  const m = Math.round((new Date(b).getTime() - new Date(a).getTime()) / 60000);
+  return m >= 60 ? `${Math.floor(m / 60)} giờ ${m % 60 ? `${m % 60} phút` : ''}` : `${m} phút`;
+};
 
 type Machine = { code: string; name: string | null; grp: string | null };
 type Props = { onClose: () => void; onSaved: (t: string, ok: boolean) => void };
@@ -23,10 +28,9 @@ export default function AcceptanceForm({ onClose, onSaved }: Props) {
   const [staff, setStaff] = useState(profile?.full_name ?? '');
   const [cause, setCause] = useState('');
   const [remedies, setRemedies] = useState('');
-  const [beginDay, setBeginDay] = useState(toLocalInput(new Date()).slice(0, 10));
-  const [beginTime, setBeginTime] = useState('');
-  const [finishDay, setFinishDay] = useState(toLocalInput(new Date()).slice(0, 10));
-  const [endTime, setEndTime] = useState('');
+  // Thường nhập phiếu ngay khi xong việc: Kết thúc mặc định = bây giờ, Bắt đầu chọn nhanh lùi từ Kết thúc
+  const [start, setStart] = useState('');
+  const [end, setEnd] = useState(nowLocal());
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<MsgState>(null);
@@ -49,8 +53,6 @@ export default function AcceptanceForm({ onClose, onSaved }: Props) {
     if (m) setMachine([m.name, m.grp].filter(Boolean).join(' - '));
   };
 
-  const start = beginDay && beginTime ? `${beginDay}T${beginTime}` : '';
-  const end = finishDay && endTime ? `${finishDay}T${endTime}` : '';
 
   const errs = useMemo(() => {
     const e: Record<string, string> = {};
@@ -59,13 +61,12 @@ export default function AcceptanceForm({ onClose, onSaved }: Props) {
     if (!staff.trim()) e.staff = 'Chọn nhân viên bảo trì';
     if (!cause.trim()) e.cause = 'Nhập nguyên nhân';
     if (!remedies.trim()) e.remedies = 'Nhập biện pháp khắc phục';
-    if (!beginDay) e.beginDay = 'Chọn ngày thực hiện';
-    if (!beginTime) e.beginTime = 'Nhập giờ bắt đầu';
-    if (!finishDay) e.finishDay = 'Chọn ngày hoàn thành';
-    if (!endTime) e.endTime = 'Nhập giờ kết thúc';
-    if (start && end && end < start) e.endTime = 'Kết thúc phải sau bắt đầu';
+    if (!start) e.start = 'Chọn thời gian bắt đầu';
+    if (!end) e.end = 'Chọn thời gian kết thúc';
+    if (start && end && end < start) e.end = 'Kết thúc phải sau bắt đầu';
+    if (end && end > nowLocal()) e.end = 'Kết thúc không được sau thời điểm hiện tại';
     return e;
-  }, [votingCode, machine, staff, cause, remedies, beginDay, beginTime, finishDay, endTime, start, end]);
+  }, [votingCode, machine, staff, cause, remedies, start, end]);
   const valid = Object.keys(errs).length === 0;
   const fe = (k: string) => (touched[k] && errs[k] ? <span className="field-err">{errs[k]}</span> : null);
   const touch = (k: string) => () => setTouched((t) => ({ ...t, [k]: true }));
@@ -129,27 +130,23 @@ export default function AcceptanceForm({ onClose, onSaved }: Props) {
           {fe('remedies')}
         </label>
 
-        <div className="row2">
-          <label className="field">Implementation day / Ngày thực hiện *
-            <input className="input" type="date" value={beginDay} onChange={(e) => setBeginDay(e.target.value)} onBlur={touch('beginDay')} />
-            {fe('beginDay')}
-          </label>
-          <label className="field">Begin / Thời gian bắt đầu *
-            <input className="input" type="time" value={beginTime} onChange={(e) => setBeginTime(e.target.value)} onBlur={touch('beginTime')} />
-            {fe('beginTime')}
-          </label>
-        </div>
+        <label className="field">Begin / Thời gian bắt đầu *
+          <DateTimeQuick value={start} onChange={setStart} onBlur={touch('start')} max={end}
+            quick={[
+              { label: '30 phút trước', value: () => minusMin(30, end || undefined) },
+              { label: '1 giờ trước', value: () => minusMin(60, end || undefined) },
+              { label: '2 giờ trước', value: () => minusMin(120, end || undefined) },
+              { label: '4 giờ trước', value: () => minusMin(240, end || undefined) },
+            ]} />
+          <span className="small muted">Nút chọn nhanh tính lùi từ thời gian kết thúc.</span>
+          {fe('start')}
+        </label>
 
-        <div className="row2">
-          <label className="field">Finish day / Ngày hoàn thành *
-            <input className="input" type="date" value={finishDay} min={beginDay} onChange={(e) => setFinishDay(e.target.value)} onBlur={touch('finishDay')} />
-            {fe('finishDay')}
-          </label>
-          <label className="field">End / Thời gian kết thúc *
-            <input className="input" type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} onBlur={touch('endTime')} />
-            {fe('endTime')}
-          </label>
-        </div>
+        <label className="field">End / Thời gian kết thúc *
+          <DateTimeQuick value={end} onChange={setEnd} onBlur={touch('end')} min={start} quick={[{ label: 'Bây giờ', value: nowLocal }]} />
+          {start && end && end >= start && <span className="small muted">Thời gian thực hiện: {dur(start, end)}</span>}
+          {fe('end')}
+        </label>
 
         <Msg m={msg} />
         <div className="dialog-actions">

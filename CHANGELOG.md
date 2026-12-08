@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## 0.6.0 – 08/12/2026
+- Tab **Checklist ca**: nút "+ Ghi nhận sự vụ" với Mã thiết bị (gõ/chọn từ danh mục), Tên thiết bị (tự điền theo mã), Mô tả sự vụ, Độ ưu tiên (Thấp / Trung bình / Cao), Giao cho (@tên), Ngày hoàn tất (để trống được; điền thì tự Hoàn tất, xoá thì mở lại).
+  - Danh sách: lọc theo ngày ghi nhận, trạng thái, ưu tiên, "Giao cho tôi"/"Chưa giao"; nút Hoàn tất, sửa, tải Excel. Bảng `btbd_m12.shift_issues` (migration-005).
+- **Trang cá nhân**: mục "Việc được giao cho tôi" (sự vụ chưa xong, ưu tiên Cao lên đầu), hoàn tất ngay tại đây.
+- Nghiệm thu: thời gian bắt đầu/kết thúc gộp thành ô ngày giờ, Kết thúc mặc định là bây giờ; nút chọn nhanh (Bây giờ, 30 phút / 1 / 2 / 4 giờ trước), hiện tổng thời gian thực hiện.
+- Thêm component dùng chung `DateTimeQuick`.
+
 ## 0.5.1 – 08/12/2026
 - Nghiệm thu: bỏ Apps Script, ghi Google Sheet bằng service account (biến `GOOGLE_SA_JSON`, `ACCEPTANCE_SHEET_ID`).
 
