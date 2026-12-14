@@ -1,11 +1,12 @@
-import { Fragment, useCallback, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
-import { fmtD, fmtDT, fmtT, nf, ymdVN } from '../../lib/fmt';
+import { fmtD, fmtDT, fmtT, nf, norm, ymdVN } from '../../lib/fmt';
 import { canAccess } from '../../lib/perm';
 import { useAuth } from '../../auth/AuthProvider';
 import PageHead from '../../components/PageHead';
-import FilterBar, { useUrlFilters, type Filters } from '../../components/FilterBar';
+import { useUrlFilters, type Filters } from '../../components/FilterBar';
+import MultiSelect, { type Option } from '../../components/MultiSelect';
 import TableTools, { type XlsxCol } from '../../components/TableTools';
 import EmptyState, { NoAccess } from '../../components/EmptyState';
 import Msg, { useMsg } from '../../components/Msg';
@@ -14,27 +15,49 @@ import MediaGrid from '../work/MediaGrid';
 import MoveForm from './MoveForm';
 import { KIND_LABEL, type Move, type Stock } from './types';
 
-const DEFAULTS: Filters = { view: 'log', from: ymdVN(-29), to: ymdVN(0), q: '', kind: '', show: '' };
-const clean = (s: string) => s.replace(/[,()%*\\]/g, ' ').trim();
+const DEFAULTS: Filters = { view: 'log', from: ymdVN(-29), to: ymdVN(0), q: '', kind: '', code: '', brand: '', model: '', unit: '', person: '', purpose: '', status: '' };
+const list = (v: string) => (v ? v.split('|') : []);
 
-function logQuery(f: Filters, count: boolean) {
-  const v = clean(f.q);
-  let q = supabase.from('stock_moves')
-    .select(`*, item:items${v ? '!inner' : ''}(name,model,brand,unit)`, count ? { count: 'exact' } : undefined)
-    .gte('moved_at', `${f.from}T00:00:00+07:00`).lte('moved_at', `${f.to}T23:59:59.999+07:00`)
-    .order('moved_at', { ascending: false }).order('seq', { ascending: false });
-  if (f.kind) q = q.eq('kind', f.kind);
-  if (v) q = /^[a-z]{2,}-?\d/i.test(v) ? q.ilike('item_code', `%${v}%`) : q.ilike('item.name', `%${v}%`);
-  return q;
+type Info = { code: string; name: string; brand: string; model: string; unit: string; kind?: string; person?: string; purpose?: string; status?: string; extra?: string };
+const stockStatus = (n: number) => (n > 0 ? 'in' : n < 0 ? 'neg' : 'zero');
+const info = (r: Move | Stock): Info => 'item_code' in r
+  ? { code: r.item_code, name: r.item?.name ?? '', brand: r.item?.brand ?? '', model: r.item?.model ?? '', unit: r.item?.unit ?? '', kind: r.kind, person: r.person ?? '', purpose: r.purpose ?? '', extra: r.note ?? '' }
+  : { code: r.code, name: r.name, brand: r.brand ?? '', model: r.model ?? '', unit: r.unit ?? '', status: stockStatus(r.stock) };
+
+type Field = { key: keyof Info & string; label: string; options?: Option[] };
+const FIELDS: Record<'log' | 'stock', Field[]> = {
+  log: [
+    { key: 'kind', label: 'Loại phiếu', options: [{ value: 'in', label: 'Nhập' }, { value: 'out', label: 'Xuất' }] },
+    { key: 'code', label: 'Vật tư' }, { key: 'brand', label: 'Hãng' }, { key: 'model', label: 'Model' }, { key: 'unit', label: 'Đơn vị' },
+    { key: 'person', label: 'Người nhập/xuất' }, { key: 'purpose', label: 'Mục đích' },
+  ],
+  stock: [
+    { key: 'code', label: 'Vật tư' }, { key: 'brand', label: 'Hãng' }, { key: 'model', label: 'Model' }, { key: 'unit', label: 'Đơn vị' },
+    { key: 'status', label: 'Tình trạng tồn', options: [{ value: 'in', label: 'Còn hàng' }, { value: 'zero', label: 'Hết hàng' }, { value: 'neg', label: 'Tồn âm' }] },
+  ],
+};
+
+function matches(r: Move | Stock, f: Filters, fields: Field[]) {
+  const i = info(r);
+  if (fields.some((d) => f[d.key] && !list(f[d.key]).includes(i[d.key] ?? ''))) return false;
+  const hay = norm([i.code, i.name, i.model, i.brand, i.person, i.purpose, i.extra].join(' '));
+  return norm(f.q).split(/\s+/).every((w) => hay.includes(w));
 }
 
-function stockQuery(f: Filters, count: boolean) {
-  const v = clean(f.q);
-  let q = supabase.from('stock').select('*', count ? { count: 'exact' } : undefined).eq('in_hcm20', true).order('code');
-  if (f.show === 'in_stock') q = q.gt('stock', 0);
-  if (f.show === 'out_of_stock') q = q.lte('stock', 0);
-  if (v) q = q.or(`code.ilike.%${v}%,name.ilike.%${v}%,model.ilike.%${v}%,brand.ilike.%${v}%`);
-  return q;
+/** Tải hết (REST tối đa 1000 dòng/lần) rồi lọc ngay trên máy: kho HCM20 chỉ vài trăm dòng. */
+async function fetchRows(view: 'log' | 'stock', from: string, to: string) {
+  const out: (Move | Stock)[] = [];
+  for (let i = 0; ; i += 1000) {
+    const q = view === 'log'
+      ? supabase.from('stock_moves').select('*, item:items(name,model,brand,unit)')
+        .gte('moved_at', `${from}T00:00:00+07:00`).lte('moved_at', `${to}T23:59:59.999+07:00`)
+        .order('moved_at', { ascending: false }).order('seq', { ascending: false })
+      : supabase.from('stock').select('*').eq('in_hcm20', true).order('code');
+    const { data, error } = await q.range(i, i + 999);
+    if (error) throw error;
+    out.push(...((data as unknown as (Move | Stock)[]) ?? []));
+    if ((data?.length ?? 0) < 1000) return out;
+  }
 }
 
 const LOG_COLS: XlsxCol<Move>[] = [
@@ -71,45 +94,47 @@ export default function InventoryPage() {
   const [filters, applyFilters] = useUrlFilters(DEFAULTS);
   const [, setSp] = useSearchParams();
   const view = filters.view === 'stock' ? 'stock' : 'log';
-  const [rows, setRows] = useState<(Move | Stock)[]>([]);
-  const [total, setTotal] = useState(0);
+  const [data, setData] = useState<{ view: string; rows: (Move | Stock)[] }>({ view: '', rows: [] });
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(25);
   const [loading, setLoading] = useState(true);
   const [loadErr, setLoadErr] = useState<string | null>(null);
   const [form, setForm] = useState<'in' | 'out' | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
-  const [search, setSearch] = useState(filters.q);
+  const [draft, setDraft] = useState<Filters>(filters);
   const [msg, setMsg] = useMsg();
 
   const load = useCallback(async () => {
     setLoading(true);
-    const from = (page - 1) * size;
-    const q = view === 'log' ? logQuery(filters, true) : stockQuery(filters, true);
-    const { data, error, count } = await q.range(from, from + size - 1);
-    setLoadErr(error?.message ?? null);
-    setRows((data as unknown as (Move | Stock)[]) ?? []);
-    setTotal(count ?? 0);
+    try {
+      setData({ view, rows: await fetchRows(view, filters.from, filters.to) });
+      setLoadErr(null);
+    } catch (e) {
+      setLoadErr((e as Error).message);
+    }
     setLoading(false);
-  }, [filters, page, size, view]);
+  }, [view, filters.from, filters.to]);
 
   useEffect(() => { load(); }, [load]);
-  useEffect(() => { setPage(1); }, [filters, size]);
+  useEffect(() => { setPage(1); setDraft(filters); }, [filters]);
+
+  const all = useMemo(() => (data.view === view ? data.rows : []), [data, view]);
+  const fields = FIELDS[view];
+  const options = useMemo(() => Object.fromEntries(FIELDS[view].map((d) => {
+    if (d.options) return [d.key, d.options];
+    const m = new Map<string, string>();
+    for (const r of all) {
+      const i = info(r), v = i[d.key];
+      if (v) m.set(v, d.key === 'code' ? `${v} · ${i.name}` : v);
+    }
+    return [d.key, [...m].map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label, 'vi'))];
+  })) as Record<string, Option[]>, [all, view]);
+  const filtered = useMemo(() => all.filter((r) => matches(r, filters, fields)), [all, filters, fields]);
+  const total = filtered.length;
+  const rows = filtered.slice((page - 1) * size, page * size);
 
   if (!canAccess(profile, 'inventory.view')) return <NoAccess />;
   const canEdit = canAccess(profile, 'inventory.edit');
-
-  const fetchAll = async <T,>(make: () => { range: (a: number, b: number) => PromiseLike<{ data: unknown; error: unknown }> }) => {
-    const out: T[] = [];
-    for (let i = 0; ; i += 1000) {
-      const { data, error } = await make().range(i, i + 999);
-      if (error) throw error;
-      const d = (data as T[]) ?? [];
-      out.push(...d);
-      if (d.length < 1000) break;
-    }
-    return out;
-  };
 
   const remove = async (m: Move) => {
     const ok = await ask({ title: `Xoá phiếu ${KIND_LABEL[m.kind][0].toLowerCase()} ${m.item_code}?`, body: 'Tồn kho sẽ được tính lại. Không khôi phục được.', ok: 'Xoá' });
@@ -120,7 +145,7 @@ export default function InventoryPage() {
   };
   const canDelete = (m: Move) => m.source === 'app' && (m.created_by === profile?.id || ['manager', 'dev'].includes(profile?.role ?? ''));
 
-  const goView = (v: string) => { setSearch(''); setSp(v === 'stock' ? { view: v } : {}, { replace: true }); };
+  const goView = (v: string) => { setPage(1); setSp(v === 'stock' ? { view: v } : {}, { replace: true }); };
 
   return (
     <div>
@@ -137,23 +162,26 @@ export default function InventoryPage() {
         ))}
       </div>
 
-      <div className="stickytop">
-        {view === 'log' ? (
-          <FilterBar value={filters} defaults={DEFAULTS} onApply={applyFilters}
-            searchPlaceholder="Mã nội bộ (ME-612) hoặc tên vật tư" resetTitle="Đặt lại: 30 ngày gần nhất"
-            selects={[{ key: 'kind', label: 'Loại', options: [{ value: 'in', label: 'Nhập' }, { value: 'out', label: 'Xuất' }] }]} />
-        ) : (
-          <form className="filterbar fb-row" onSubmit={(e) => { e.preventDefault(); applyFilters({ ...filters, q: search }); }}>
-            <input className="input fb-search" type="search" value={search} maxLength={100} placeholder="Mã, tên, model, hãng" onChange={(e) => setSearch(e.target.value)} />
-            <select className="input" value={filters.show} onChange={(e) => applyFilters({ ...filters, q: search, show: e.target.value })} aria-label="Tình trạng tồn">
-              <option value="">Tất cả</option>
-              <option value="in_stock">Còn hàng</option>
-              <option value="out_of_stock">Hết hàng</option>
-            </select>
-            <button type="submit" className="btn primary">Xem</button>
-          </form>
+      <form className="card filter-grid" onSubmit={(e) => { e.preventDefault(); applyFilters(draft); }}>
+        {view === 'log' && (
+          <>
+            <label className="field">Từ ngày<input className="input" type="date" value={draft.from} max={draft.to} onChange={(e) => setDraft({ ...draft, from: e.target.value })} /></label>
+            <label className="field">Đến ngày<input className="input" type="date" value={draft.to} min={draft.from} onChange={(e) => setDraft({ ...draft, to: e.target.value })} /></label>
+          </>
         )}
-      </div>
+        <label className="field">Từ khoá
+          <input className="input" type="search" value={draft.q} maxLength={100} placeholder="Mã, tên, model, hãng" onChange={(e) => setDraft({ ...draft, q: e.target.value })} />
+        </label>
+        {fields.map((d) => (
+          <MultiSelect key={view + d.key} label={d.label} options={options[d.key] ?? []} value={list(draft[d.key])}
+            onChange={(v) => setDraft((f) => ({ ...f, [d.key]: v.join('|') }))} />
+        ))}
+        <div className="filter-actions">
+          <button type="submit" className="btn primary">Xem</button>
+          <button type="button" className="btn" title="Đặt lại: 30 ngày gần nhất, bỏ mọi lọc"
+            onClick={() => { const d = { ...DEFAULTS, view }; setDraft(d); applyFilters(d); }}>↺ Đặt lại</button>
+        </div>
+      </form>
 
       <Msg m={msg} />
 
@@ -170,7 +198,7 @@ export default function InventoryPage() {
               <table className="tbl wr-tbl">
                 <thead><tr><th>Loại</th><th>Ngày</th><th>Vật tư</th><th>SL New</th><th>SL Like New</th><th>Người</th><th>Mục đích</th><th></th></tr></thead>
                 <tbody>
-                  {(rows as Move[]).filter((m) => m.kind).map((m) => (
+                  {(rows as Move[]).map((m) => (
                     <Fragment key={m.id}>
                       <tr className={openId === m.id ? 'open' : ''}>
                         <td data-l="Loại"><span className={'tag ' + KIND_LABEL[m.kind][1]}>{KIND_LABEL[m.kind][0]}</span></td>
@@ -200,7 +228,7 @@ export default function InventoryPage() {
               <table className="tbl wr-tbl">
                 <thead><tr><th>Mã</th><th>Vật tư</th><th>Tổng nhập</th><th>Tổng xuất</th><th>Tồn New</th><th>Tồn Like New</th><th>Tồn kho</th></tr></thead>
                 <tbody>
-                  {(rows as Stock[]).filter((s) => s.code).map((s) => (
+                  {(rows as Stock[]).map((s) => (
                     <tr key={s.code}>
                       <td data-l="Mã" className="nowrap">{s.code}</td>
                       <td data-l="Vật tư" className="wr-main">{s.name}<div className="small muted">{[s.model, s.brand, s.unit].filter(Boolean).join(' · ')}</div></td>
@@ -216,10 +244,10 @@ export default function InventoryPage() {
             )}
           </div>
           {view === 'log'
-            ? <TableTools<Move> total={total} page={page} size={size} onPage={setPage} onSize={setSize} exportName={`log-kho_${filters.from}_${filters.to}`}
-                exportCols={LOG_COLS} fetchAll={() => fetchAll<Move>(() => logQuery(filters, false))} onError={(t) => setMsg({ ok: false, t })} />
-            : <TableTools<Stock> total={total} page={page} size={size} onPage={setPage} onSize={setSize} exportName={`ton-kho_${ymdVN(0)}`}
-                exportCols={STOCK_COLS} fetchAll={() => fetchAll<Stock>(() => stockQuery(filters, false))} onError={(t) => setMsg({ ok: false, t })} />}
+            ? <TableTools<Move> total={total} page={page} size={size} onPage={setPage} onSize={(n) => { setSize(n); setPage(1); }} exportName={`log-kho_${filters.from}_${filters.to}`}
+                exportCols={LOG_COLS} fetchAll={async () => filtered as Move[]} onError={(t) => setMsg({ ok: false, t })} />
+            : <TableTools<Stock> total={total} page={page} size={size} onPage={setPage} onSize={(n) => { setSize(n); setPage(1); }} exportName={`ton-kho_${ymdVN(0)}`}
+                exportCols={STOCK_COLS} fetchAll={async () => filtered as Stock[]} onError={(t) => setMsg({ ok: false, t })} />}
         </>
       )}
 

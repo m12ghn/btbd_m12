@@ -41,3 +41,6 @@ export const fromLocalInput = (s: string) => new Date(s + ':00+07:00').toISOStri
 
 /** Mã hiển thị: CV-0012 */
 export const code = (prefix: string, n: number) => `${prefix}-${String(n).padStart(4, '0')}`;
+
+/** Bỏ dấu + chữ thường, để tìm kiếm không phân biệt dấu */
+export const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase();

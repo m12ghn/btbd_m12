@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## 0.8.1 – 14/12/2026
+- Xuất nhập kho: bộ lọc nhiều trường, chọn nhiều có tìm kiếm; sửa ô tìm bị phình to ở tab Tồn kho.
+- Cố định tiêu đề các bảng danh sách khi cuộn.
+
 ## 0.8.0 – 14/12/2026
 - Tab **Xuất nhập kho**: nút Nhập kho / Xuất kho (nhiều vật tư một lần, ảnh đính kèm), sub-tab **Log nhập / xuất** và **Tồn kho**, tải Excel. Không xuất quá tồn; nhập được mã vật tư mới. Bảng `items`, `stock_moves`, view `stock` (migration-008).
 - Báo cáo: mục **Có xuất hàng không?** để xuất kho ngay trong báo cáo.
