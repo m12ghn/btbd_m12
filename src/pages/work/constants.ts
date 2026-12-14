@@ -1,11 +1,19 @@
-export const TASK_TYPES = [
-  { value: 'su_co_mmtb', label: 'Thời gian khắc phục sự cố Máy móc thiết bị' },
-  { value: 'su_co_van_hanh', label: 'Thời gian khắc phục sự cố vận hành' },
-  { value: 'su_co_he_thong', label: 'Thời gian khắc phục sự cố do hệ thống (IT, Tech)' },
-  { value: 'bao_duong_dinh_ky', label: 'Thời gian bảo dưỡng định kỳ' },
-  { value: 'phu_tro_lap_moi', label: 'Thời gian thực hiện công việc phụ trợ, lắp mới' },
-  { value: 'truc_ca', label: 'Thời gian trực ca sản xuất' },
+export const REPORT_GROUPS = [
+  { value: 'su_co', label: 'Báo cáo sự cố' },
+  { value: 'cong_viec', label: 'Báo cáo công việc' },
 ] as const;
+
+export const TASK_TYPES = [
+  { value: 'su_co_mmtb', group: 'su_co', label: 'Báo cáo khắc phục sự cố Máy móc thiết bị' },
+  { value: 'su_co_van_hanh', group: 'su_co', label: 'Báo cáo khắc phục sự cố vận hành' },
+  { value: 'su_co_he_thong', group: 'su_co', label: 'Báo cáo khắc phục sự cố do hệ thống (IT, Tech)' },
+  { value: 'bao_duong_dinh_ky', group: 'cong_viec', label: 'Báo cáo BTBD (bảo dưỡng định kỳ)' },
+  { value: 'phu_tro_lap_moi', group: 'cong_viec', label: 'Báo cáo công việc phụ trợ, lắp mới' },
+  { value: 'truc_ca', group: 'cong_viec', label: 'Báo cáo trực ca sản xuất' },
+] as const;
+
+/** Loại dùng form Nghiệm thu (và đẩy sang Google Sheet nghiệm thu) */
+export const BTBD_TYPE = 'bao_duong_dinh_ky';
 
 export const WAREHOUSES = [
   { value: 'HCM20', label: 'HCM20' },
@@ -14,7 +22,7 @@ export const WAREHOUSES = [
 ] as const;
 
 export const FIELD_LABEL: Record<string, string> = {
-  task_type: 'Loại hình', started_at: 'Bắt đầu', ended_at: 'Kết thúc', warehouse: 'Kho', asset_code: 'Mã MMTB',
+  task_type: 'Loại hình', voting_code: 'Mã số phiếu', machine: 'Máy móc thiết bị', staff_name: 'Nhân viên bảo trì', started_at: 'Bắt đầu', ended_at: 'Kết thúc', warehouse: 'Kho', asset_code: 'Mã MMTB',
   error_code: 'Mã lỗi', content: 'Nội dung', cause_action: 'Nguyên nhân & biện pháp',
   media: 'Ảnh/video', status: 'Trạng thái',
 };
@@ -37,6 +45,11 @@ export type WorkReport = {
   cause_action: string;
   media: MediaItem[];
   status: 'doing' | 'done';
+  voting_code: string | null;
+  machine: string | null;
+  staff_name: string | null;
+  sheet_synced_at: string | null;
+  sheet_error: string | null;
   created_by: string;
   created_at: string;
   completed_at: string | null;
@@ -54,4 +67,4 @@ export const STATUS: Record<string, [string, string]> = {
 };
 
 // Giới hạn ký tự (§11). Nội dung/nguyên nhân cho 1000 ký tự vì báo cáo kỹ thuật thường dài hơn 300.
-export const MAX = { code: 50, text: 1000 };
+export const MAX = { code: 50, name: 200, text: 2000 };

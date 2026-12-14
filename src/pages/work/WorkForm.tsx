@@ -2,15 +2,31 @@ import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { code, fromLocalInput, toLocalInput } from '../../lib/fmt';
 import Msg, { type MsgState } from '../../components/Msg';
-import { MAX, TASK_TYPES, WAREHOUSES, type MediaItem, type WorkReport } from './constants';
+import { useAuth } from '../../auth/AuthProvider';
+import DateTimeQuick, { minusMin, nowLocal } from '../../components/DateTimeQuick';
+import { BTBD_TYPE, MAX, REPORT_GROUPS, TASK_TYPES, WAREHOUSES, type MediaItem, type WorkReport } from './constants';
+import { syncToSheet } from './sync';
 import MediaPicker from './MediaPicker';
 import LogList from './LogList';
 
-type Props = { report?: WorkReport; onClose: () => void; onSaved: (t: string) => void };
+type Props = { report?: WorkReport; onClose: () => void; onSaved: (t: string, ok: boolean) => void };
+
+const FORM_STAFF = ['Nguyễn Thành Luân', 'Huỳnh Văn Hiếu', 'Đặng Phúc Khang'];
+const dur = (a: string, b: string) => {
+  const m = Math.round((new Date(b).getTime() - new Date(a).getTime()) / 60000);
+  return m >= 60 ? `${Math.floor(m / 60)} giờ ${m % 60 ? `${m % 60} phút` : ''}` : `${m} phút`;
+};
 
 export default function WorkForm({ report, onClose, onSaved }: Props) {
   const editing = !!report;
+  const { profile } = useAuth();
   const [taskType, setTaskType] = useState(report?.task_type ?? '');
+  const [group, setGroup] = useState<string>(TASK_TYPES.find((t) => t.value === report?.task_type)?.group ?? '');
+  const btbd = taskType === BTBD_TYPE;
+  const [votingCode, setVotingCode] = useState(report?.voting_code ?? '');
+  const [machine, setMachine] = useState(report?.machine ?? '');
+  const [staff, setStaff] = useState(report?.staff_name ?? profile?.full_name ?? '');
+  const [staffOpts, setStaffOpts] = useState<string[]>(FORM_STAFF);
   const [startedAt, setStartedAt] = useState(toLocalInput(report ? report.started_at : new Date()));
   const [warehouse, setWarehouse] = useState(report?.warehouse ?? '');
   const [endedAt, setEndedAt] = useState(report?.ended_at ? toLocalInput(report.ended_at) : '');
@@ -18,7 +34,19 @@ export default function WorkForm({ report, onClose, onSaved }: Props) {
   useEffect(() => {
     supabase.from('catalog_items').select('kind,code,name,grp').eq('active', true).order('code')
       .then(({ data }) => setCatalog(data ?? []));
+    supabase.from('profiles').select('full_name').eq('active', true).then(({ data }) => {
+      const names = (data ?? []).map((p) => p.full_name).filter((n): n is string => !!n);
+      setStaffOpts([...new Set([...FORM_STAFF, ...names])].sort((a, b) => a.localeCompare(b, 'vi')));
+    });
   }, []);
+
+  // Chọn đúng mã trong danh mục → tự điền tên máy (form BTBD)
+  const onAsset = (v: string) => {
+    const c = v.toUpperCase();
+    setAssetCode(c);
+    const m = catalog.find((x) => x.kind === 'machine' && x.code === c.trim());
+    if (m) setMachine([m.name, m.grp].filter(Boolean).join(' - '));
+  };
   const [assetCode, setAssetCode] = useState(report?.asset_code ?? '');
   const [errorCode, setErrorCode] = useState(report?.error_code ?? '');
   const [content, setContent] = useState(report?.content ?? '');
@@ -32,14 +60,21 @@ export default function WorkForm({ report, onClose, onSaved }: Props) {
   // Lỗi từng ô bắt buộc (§11): hiện inline ngay dưới ô
   const errs = useMemo(() => {
     const e: Record<string, string> = {};
-    if (!taskType) e.taskType = 'Chọn loại hình công việc';
-    if (!startedAt) e.startedAt = 'Nhập ngày giờ bắt đầu';
+    if (!group) e.group = 'Chọn loại báo cáo';
+    if (!taskType) e.taskType = 'Chọn công việc';
+    if (!startedAt) e.startedAt = 'Nhập thời gian bắt đầu';
     if (endedAt && startedAt && endedAt < startedAt) e.endedAt = 'Kết thúc phải sau Bắt đầu';
     if (!warehouse) e.warehouse = 'Chọn kho';
-    if (!content.trim()) e.content = 'Nhập nội dung công việc';
-    if (!causeAction.trim()) e.causeAction = 'Nhập nguyên nhân và biện pháp';
+    if (btbd) {
+      if (!votingCode.trim()) e.votingCode = 'Nhập mã số phiếu';
+      if (!machine.trim()) e.machine = 'Nhập máy móc thiết bị';
+      if (!staff.trim()) e.staff = 'Chọn nhân viên bảo trì';
+      if (!endedAt) e.endedAt = 'Chọn thời gian kết thúc';
+    }
+    if (!content.trim()) e.content = btbd ? 'Nhập nguyên nhân' : 'Nhập nội dung công việc';
+    if (!causeAction.trim()) e.causeAction = btbd ? 'Nhập biện pháp khắc phục' : 'Nhập nguyên nhân và biện pháp';
     return e;
-  }, [taskType, startedAt, endedAt, warehouse, content, causeAction]);
+  }, [group, taskType, startedAt, endedAt, warehouse, content, causeAction, btbd, votingCode, machine, staff]);
   const valid = Object.keys(errs).length === 0;
   const fe = (k: string) => (touched[k] && errs[k] ? <span className="field-err">{errs[k]}</span> : null);
   const touch = (k: string) => () => setTouched((t) => ({ ...t, [k]: true }));
@@ -54,18 +89,24 @@ export default function WorkForm({ report, onClose, onSaved }: Props) {
       ended_at: endedAt ? fromLocalInput(endedAt) : null,
       warehouse,
       asset_code: assetCode.trim() || null,
-      error_code: errorCode.trim() || null,
+      error_code: btbd ? null : errorCode.trim() || null,
+      voting_code: btbd ? votingCode.trim() : null,
+      machine: btbd ? machine.trim() : null,
+      staff_name: btbd ? staff.trim() : null,
       content: content.trim(),
       cause_action: causeAction.trim(),
       media,
     };
     const res = editing
-      ? await supabase.from('work_reports').update(row).eq('id', report!.id).select('code').single()
-      : await supabase.from('work_reports').insert(row).select('code').single();
-    setSaving(false);
-    if (res.error) return setMsg({ ok: false, t: 'Lưu lỗi: ' + res.error.message });
+      ? await supabase.from('work_reports').update(row).eq('id', report!.id).select('id,code').single()
+      : await supabase.from('work_reports').insert(row).select('id,code').single();
+    if (res.error) { setSaving(false); return setMsg({ ok: false, t: 'Lưu lỗi: ' + res.error.message }); }
     const c = code('CV', res.data.code);
-    onSaved(editing ? `Đã lưu thay đổi ${c}` : `Đã tạo ${c}`);
+    const done = editing ? `Đã lưu thay đổi ${c}` : `Đã tạo ${c}`;
+    const sync = btbd ? await syncToSheet(res.data.id) : null;
+    setSaving(false);
+    if (sync) return onSaved(`${done} nhưng chưa lên Google Sheet: ${sync}. Bấm "Đẩy lại" ở dòng đó.`, false);
+    onSaved(btbd ? `${done} và ghi vào Google Sheet` : done, true);
   };
 
   return (
@@ -73,26 +114,25 @@ export default function WorkForm({ report, onClose, onSaved }: Props) {
       <div className="msheet form-sheet" role="dialog" aria-modal onClick={(e) => e.stopPropagation()}>
         <h3>{editing ? `Sửa báo cáo ${code('CV', report!.code)}` : 'Tạo báo cáo'}</h3>
 
-        <label className="field">Loại hình công việc *
-          <select className="input" value={taskType} onChange={(e) => setTaskType(e.target.value)} onBlur={touch('taskType')}>
-            <option value="">— Chọn —</option>
-            {TASK_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
-          </select>
-          {fe('taskType')}
-        </label>
+        <div className="field">Loại báo cáo *
+          <div className="seg" role="radiogroup">
+            {REPORT_GROUPS.map((g) => (
+              <button type="button" key={g.value} role="radio" aria-checked={group === g.value} className={'seg-btn ' + (group === g.value ? 'on warn' : '')}
+                onClick={() => { if (g.value !== group) { setGroup(g.value); setTaskType(''); } }}>{g.label}</button>
+            ))}
+          </div>
+        </div>
 
-        <label className="field">Ngày giờ bắt đầu *
-          <input className="input" type="datetime-local" value={startedAt} onChange={(e) => setStartedAt(e.target.value)} onBlur={touch('startedAt')} />
-          {fe('startedAt')}
-        </label>
+        {group && <div className="field">{group === 'su_co' ? 'Loại sự cố' : 'Loại công việc'} *
+          <div className="pick" role="radiogroup">
+            {TASK_TYPES.filter((t) => t.group === group).map((t) => (
+              <button type="button" key={t.value} role="radio" aria-checked={taskType === t.value} className={'seg-btn ' + (taskType === t.value ? 'on warn' : '')}
+                onClick={() => setTaskType(t.value)}>{t.label}</button>
+            ))}
+          </div>
+        </div>}
 
-        <label className="field">Ngày giờ kết thúc
-          <input className="input" type="datetime-local" value={endedAt} min={startedAt} onChange={(e) => setEndedAt(e.target.value)} onBlur={touch('endedAt')} />
-          {endedAt ? <span className="small muted">Có ngày kết thúc → báo cáo tự chuyển <b>Hoàn tất</b>. <button type="button" className="link" onClick={() => setEndedAt('')}>Xoá</button></span>
-            : <span className="small muted">Không bắt buộc. Điền thì báo cáo tự Hoàn tất.</span>}
-          {fe('endedAt')}
-        </label>
-
+        {taskType && <>
         <label className="field">Kho *
           <select className="input" value={warehouse} onChange={(e) => setWarehouse(e.target.value)} onBlur={touch('warehouse')}>
             <option value="">— Chọn kho —</option>
@@ -101,30 +141,70 @@ export default function WorkForm({ report, onClose, onSaved }: Props) {
           {fe('warehouse')}
         </label>
 
-        <div className="row2">
-          <label className="field">Mã số MMTB
-            <input className="input" list="dl-machine" placeholder="Gõ hoặc chọn" value={assetCode} maxLength={MAX.code} onChange={(e) => setAssetCode(e.target.value.toUpperCase())} />
-            <datalist id="dl-machine">{catalog.filter((c) => c.kind === 'machine').map((c) => <option key={c.code} value={c.code}>{c.name} · {c.grp}</option>)}</datalist>
+        {btbd && (
+          <label className="field">Voting code / Mã số phiếu *
+            <input className="input" value={votingCode} maxLength={MAX.code} onChange={(e) => setVotingCode(e.target.value)} onBlur={touch('votingCode')} />
+            {fe('votingCode')}
           </label>
+        )}
+
+        <label className="field">{btbd ? 'Equipment code / Mã số thiết bị' : 'Mã số MMTB'}
+          <input className="input" list="dl-machine" placeholder="Gõ hoặc chọn" value={assetCode} maxLength={MAX.code} onChange={(e) => onAsset(e.target.value)} />
+          <datalist id="dl-machine">{catalog.filter((c) => c.kind === 'machine').map((c) => <option key={c.code} value={c.code}>{c.name} · {c.grp}</option>)}</datalist>
+        </label>
+
+        {btbd ? <>
+          <label className="field">Machine / Máy móc thiết bị *
+            <input className="input" value={machine} maxLength={MAX.name} onChange={(e) => setMachine(e.target.value)} onBlur={touch('machine')} placeholder="Tự điền khi chọn mã thiết bị" />
+            {fe('machine')}
+          </label>
+          <label className="field">Maintenance staff / Nhân viên bảo trì *
+            <input className="input" list="dl-staff" placeholder="Gõ hoặc chọn" value={staff} maxLength={100} onChange={(e) => setStaff(e.target.value)} onBlur={touch('staff')} />
+            <datalist id="dl-staff">{staffOpts.map((n) => <option key={n} value={n} />)}</datalist>
+            {fe('staff')}
+          </label>
+        </> : (
           <label className="field">Mã lỗi
             <input className="input" list="dl-error" placeholder="Gõ hoặc chọn" value={errorCode} maxLength={MAX.code} onChange={(e) => setErrorCode(e.target.value.toUpperCase())} />
             <datalist id="dl-error">{catalog.filter((c) => c.kind === 'error').map((c) => <option key={c.code} value={c.code}>{c.grp}</option>)}</datalist>
           </label>
-        </div>
+        )}
 
-        <label className="field">Nội dung công việc *
+        <label className="field">{btbd ? 'Cause / Nguyên nhân' : 'Nội dung công việc'} *
           <textarea className="input" rows={3} value={content} maxLength={MAX.text} onChange={(e) => setContent(e.target.value)} onBlur={touch('content')} />
           <span className="counter">{content.length}/{MAX.text}</span>
           {fe('content')}
         </label>
 
-        <label className="field">Nguyên nhân và biện pháp thực hiện *
+        <label className="field">{btbd ? 'Remedies / Biện pháp khắc phục' : 'Nguyên nhân và biện pháp thực hiện'} *
           <textarea className="input" rows={3} value={causeAction} maxLength={MAX.text} onChange={(e) => setCauseAction(e.target.value)} onBlur={touch('causeAction')} />
           <span className="counter">{causeAction.length}/{MAX.text}</span>
           {fe('causeAction')}
         </label>
 
+        <label className="field">Thời gian bắt đầu *
+          <DateTimeQuick value={startedAt} onChange={setStartedAt} onBlur={touch('startedAt')} max={endedAt || undefined}
+            quick={[
+              { label: 'Bây giờ', value: nowLocal },
+              { label: '30 phút trước', value: () => minusMin(30, endedAt || undefined) },
+              { label: '1 giờ trước', value: () => minusMin(60, endedAt || undefined) },
+              { label: '2 giờ trước', value: () => minusMin(120, endedAt || undefined) },
+              { label: '4 giờ trước', value: () => minusMin(240, endedAt || undefined) },
+            ]} />
+          {fe('startedAt')}
+        </label>
+
+        <label className="field">Thời gian kết thúc{btbd ? ' *' : ''}
+          <DateTimeQuick value={endedAt} onChange={setEndedAt} onBlur={touch('endedAt')} min={startedAt} clearable={!btbd}
+            quick={[{ label: 'Bây giờ', value: nowLocal }]} />
+          {endedAt && startedAt && endedAt >= startedAt ? <span className="small muted">Thời gian thực hiện: {dur(startedAt, endedAt)} → báo cáo <b>Hoàn tất</b>.</span>
+            : !btbd && <span className="small muted">Không bắt buộc. Điền thì báo cáo tự Hoàn tất.</span>}
+          {fe('endedAt')}
+        </label>
+
         <MediaPicker media={media} setMedia={setMedia} onUploading={setUploading} />
+
+        </>}
 
         <Msg m={msg} />
         <div className="dialog-actions">

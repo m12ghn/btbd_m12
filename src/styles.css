@@ -165,3 +165,8 @@ textarea.input { resize:vertical; }
 .tag.bad { background:#fdecec; color: var(--bad); }
 .sec-title { font-size:17px; margin:20px 0 8px; display:flex; align-items:center; gap:8px; }
 b.me { color: var(--orange); }
+.subtabs { margin-bottom:10px; max-width:420px; }
+.suggest { display:flex; flex-direction:column; border:1px solid var(--line); border-radius:9px; margin-top:4px; background:#fff; max-height:220px; overflow:auto; }
+.suggest button { min-height:44px; text-align:left; background:none; border:0; border-bottom:1px solid var(--line); padding:6px 12px; cursor:pointer; }
+.pick { display:flex; flex-direction:column; gap:6px; }
+.pick .seg-btn { text-align:left; padding:8px 12px; }

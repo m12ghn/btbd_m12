@@ -27,7 +27,7 @@ export default function ProfilePage() {
   const load = useCallback(async () => {
     if (!meId) return;
     const { data } = await supabase.from('shift_issues').select(ISSUE_SELECT)
-      .eq('assignee_id', meId).eq('status', 'open').order('created_at', { ascending: false }).limit(200);
+      .contains('assignee_ids', [meId]).eq('kind', 'task').eq('status', 'open').order('created_at', { ascending: false }).limit(200);
     const rank = { high: 0, medium: 1, low: 2 } as const;
     setTasks(((data as unknown as IssueRow[]) ?? []).sort((a, b) => rank[a.priority] - rank[b.priority]));
   }, [meId]);
@@ -51,11 +51,11 @@ export default function ProfilePage() {
       <h2 className="sec-title">Việc được giao cho tôi {tasks && tasks.length > 0 && <span className="tag warn">{tasks.length}</span>}</h2>
       <Msg m={msg} />
       {tasks === null ? <div className="card skeleton" /> : tasks.length === 0 ? (
-        <EmptyState title="Không có việc đang chờ">Chưa ai giao sự vụ nào cho bạn. Xem tất cả ở <Link to="/checklist">Checklist ca</Link>.</EmptyState>
+        <EmptyState title="Không có việc đang chờ">Chưa ai giao việc nào cho bạn. Xem tất cả ở <Link to="/checklist">Checklist ca</Link>.</EmptyState>
       ) : (
-        <IssueTable rows={tasks} meId={meId} canEdit={canEdit} onEdit={setForm} onChanged={(m) => { setMsg(m); load(); }} />
+        <IssueTable kind="task" rows={tasks} members={members} meId={meId} canEdit={canEdit} onEdit={setForm} onChanged={(m) => { setMsg(m); load(); }} />
       )}
-      {form && <IssueForm issue={form} members={members} onClose={() => setForm(null)} onSaved={(t) => { setForm(null); setMsg({ ok: true, t }); load(); }} />}
+      {form && <IssueForm kind="task" issue={form} members={members} onClose={() => setForm(null)} onSaved={(t) => { setForm(null); setMsg({ ok: true, t }); load(); }} />}
     </div>
   );
 }

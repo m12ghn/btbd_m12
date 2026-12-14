@@ -84,15 +84,15 @@ export default async function handler(req, res) {
   if (!auth.startsWith('Bearer ') || !/^[0-9a-f-]{36}$/i.test(String(id))) return res.status(400).json({ ok: false, error: 'yêu cầu không hợp lệ' });
 
   const headers = { apikey: anon, Authorization: auth, 'Accept-Profile': 'btbd_m12', 'Content-Profile': 'btbd_m12', 'Content-Type': 'application/json' };
-  const sel = 'id,code,voting_code,equipment_code,machine,staff_name,cause,remedies,started_at,ended_at,created_at,creator:profiles!acceptances_created_by_fkey(email,full_name)';
-  const r1 = await fetch(`${url}/rest/v1/acceptances?id=eq.${id}&select=${encodeURIComponent(sel)}`, { headers });
+  const sel = 'id,code,voting_code,equipment_code:asset_code,machine,staff_name,cause:content,remedies:cause_action,started_at,ended_at,created_at,creator:profiles!work_reports_created_by_fkey(email,full_name)';
+  const r1 = await fetch(`${url}/rest/v1/work_reports?task_type=eq.bao_duong_dinh_ky&id=eq.${id}&select=${encodeURIComponent(sel)}`, { headers });
   const rows = r1.ok ? await r1.json() : [];
   const a = rows[0];
   if (!a) return res.status(r1.status === 401 ? 401 : 404).json({ ok: false, error: 'không tìm thấy phiếu hoặc không có quyền' });
 
   const row = [
     fmt(a.created_at),
-    `NT-${String(a.code).padStart(4, '0')}`,
+    `CV-${String(a.code).padStart(4, '0')}`,
     a.voting_code,
     a.equipment_code || '',
     a.machine,
@@ -113,7 +113,7 @@ export default async function handler(req, res) {
     error = e.message || 'lỗi ghi Google Sheet';
   }
 
-  await fetch(`${url}/rest/v1/acceptances?id=eq.${id}`, {
+  await fetch(`${url}/rest/v1/work_reports?id=eq.${id}`, {
     method: 'PATCH',
     headers,
     body: JSON.stringify(error ? { sheet_error: error } : { sheet_synced_at: new Date().toISOString(), sheet_error: null }),

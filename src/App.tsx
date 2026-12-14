@@ -5,7 +5,6 @@ import AppLayout from './layout/AppLayout';
 import ProfilePage from './pages/ProfilePage';
 import Placeholder from './pages/Placeholder';
 import ChecklistPage from './pages/checklist/ChecklistPage';
-import AcceptancePage from './pages/acceptance/AcceptancePage';
 import WorkReportPage from './pages/work/WorkReportPage';
 
 export default function App() {
@@ -27,7 +26,7 @@ export default function App() {
         <Route path="/checklist" element={<ChecklistPage />} />
         <Route path="/bao-cao" element={<WorkReportPage />} />
         <Route path="/kho" element={<Placeholder title="Xuất nhập kho" desc="Phiếu nhập/xuất vật tư, tồn kho." />} />
-        <Route path="/nghiem-thu" element={<AcceptancePage />} />
+        <Route path="/nghiem-thu" element={<Navigate to="/bao-cao" replace />} />
         <Route path="/ke-hoach" element={<Placeholder title="Kế hoạch BTBD" desc="Lịch bảo trì theo thiết bị, giao việc, tiến độ." />} />
         <Route path="*" element={<Navigate to="/ca-nhan" replace />} />
       </Route>

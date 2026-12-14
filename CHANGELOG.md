@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## 0.7.0 – 14/12/2026
+- Checklist ca: tách **Công việc** và **Sự vụ** (2 nút ghi nhận, 2 danh sách).
+  - Công việc: "Ngày hoàn tất" đổi thành **Dự kiến hoàn tất** (quá hạn hiện nhãn đỏ); **giao cho nhiều người**. Các mục cũ chuyển thành Công việc.
+  - Sự vụ: chỉ mô tả + ảnh/video; ngày và người ghi nhận lưu tự động.
+- **Gộp Nghiệm thu vào Báo cáo**: chọn loại Báo cáo sự cố / Báo cáo công việc, rồi chọn công việc. Loại "Báo cáo BTBD (bảo dưỡng định kỳ)" dùng form Nghiệm thu và ghi sang Google Sheet. Bỏ tab Nghiệm thu; phiếu cũ đã chuyển sang Báo cáo (migration-007).
+- Tên loại công việc đổi từ "Thời gian…" thành "Báo cáo…".
+
 ## 0.6.1 – 08/12/2026
 - Checklist ca: sự vụ có ảnh/video giống Báo cáo công việc (Chụp ảnh, Quay video, Chọn từ máy; tối đa 10 file, video ≤ 50MB, ảnh tự thu nhỏ). Xem ảnh khi mở chi tiết, Excel có cột Số ảnh/video. Cột `media` (migration-006).
 - Tách phần chọn ảnh thành `MediaPicker` dùng chung.

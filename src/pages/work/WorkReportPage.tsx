@@ -9,7 +9,8 @@ import TableTools, { type XlsxCol } from '../../components/TableTools';
 import EmptyState, { NoAccess } from '../../components/EmptyState';
 import Msg, { useMsg } from '../../components/Msg';
 import { useDialog } from '../../components/Dialog';
-import { STATUS, TASK_TYPES, WAREHOUSES, label, type WorkReport } from './constants';
+import { BTBD_TYPE, REPORT_GROUPS, STATUS, TASK_TYPES, WAREHOUSES, label, type WorkReport } from './constants';
+import { syncToSheet } from './sync';
 import WorkForm from './WorkForm';
 import MediaGrid from './MediaGrid';
 
@@ -20,7 +21,7 @@ const who = (p: Person) => p?.full_name || p?.email?.split('@')[0] || '—';
 const SELECT = '*, creator:profiles!work_reports_created_by_fkey(full_name,email), completer:profiles!work_reports_completed_by_fkey(full_name,email)';
 
 // Trang theo dõi: mặc định 7 ngày, TÍNH CẢ HÔM NAY (§3), trạng thái Đang làm
-const DEFAULTS: Filters = { from: ymdVN(-6), to: ymdVN(0), q: '', status: 'doing', warehouse: '', type: '' };
+const DEFAULTS: Filters = { from: ymdVN(-6), to: ymdVN(0), q: '', status: '', warehouse: '', group: '', type: '' };
 
 function buildQuery(f: Filters, count: boolean) {
   let q = supabase.from('work_reports').select(SELECT, count ? { count: 'exact' } : undefined)
@@ -30,13 +31,14 @@ function buildQuery(f: Filters, count: boolean) {
   if (f.status) q = q.eq('status', f.status);
   if (f.warehouse) q = q.eq('warehouse', f.warehouse);
   if (f.type) q = q.eq('task_type', f.type);
+  if (f.group) q = q.in('task_type', TASK_TYPES.filter((t) => t.group === f.group).map((t) => t.value));
   const s = f.q.trim();
   if (s) {
     const m = s.match(/^cv-?0*(\d+)$/i);
     if (m) q = q.eq('code', Number(m[1]));
     else {
       const v = s.replace(/[,()%*\\]/g, ' ');
-      q = q.or(`content.ilike.%${v}%,asset_code.ilike.%${v}%,error_code.ilike.%${v}%,cause_action.ilike.%${v}%`);
+      q = q.or(`content.ilike.%${v}%,voting_code.ilike.%${v}%,machine.ilike.%${v}%,staff_name.ilike.%${v}%,asset_code.ilike.%${v}%,error_code.ilike.%${v}%,cause_action.ilike.%${v}%`);
     }
   }
   return q;
@@ -49,9 +51,12 @@ const XLSX: XlsxCol<Row>[] = [
   { header: 'Kho', value: (r) => label(WAREHOUSES, r.warehouse), width: 12 },
   { header: 'Bắt đầu', value: (r) => fmtDT(r.started_at), width: 17 },
   { header: 'Kết thúc', value: (r) => (r.ended_at ? fmtDT(r.ended_at) : ''), width: 17 },
+  { header: 'Mã số phiếu', value: (r) => r.voting_code, width: 14 },
+  { header: 'Máy móc thiết bị', value: (r) => r.machine, width: 28 },
+  { header: 'Nhân viên bảo trì', value: (r) => r.staff_name, width: 22 },
   { header: 'Mã MMTB', value: (r) => r.asset_code, width: 14 },
   { header: 'Mã lỗi', value: (r) => r.error_code, width: 12 },
-  { header: 'Nội dung', value: (r) => r.content, width: 50 },
+  { header: 'Nội dung / Nguyên nhân', value: (r) => r.content, width: 50 },
   { header: 'Nguyên nhân & biện pháp', value: (r) => r.cause_action, width: 50 },
   { header: 'Người tạo', value: (r) => who(r.creator), width: 22 },
   { header: 'Hoàn tất lúc', value: (r) => (r.completed_at ? fmtDT(r.completed_at) : null), width: 17 },
@@ -100,6 +105,14 @@ export default function WorkReportPage() {
     return out;
   };
 
+  const resync = async (r: Row) => {
+    setBusyId(r.id);
+    const err = await syncToSheet(r.id);
+    setBusyId(null);
+    setMsg(err ? { ok: false, t: `${code('CV', r.code)} chưa lên sheet: ${err}` } : { ok: true, t: `Đã ghi ${code('CV', r.code)} vào Google Sheet` });
+    load();
+  };
+
   const complete = async (r: Row) => {
     const c = code('CV', r.code);
     const ok = await ask({ title: `Hoàn tất ${c}?`, body: r.content, ok: 'Hoàn tất' });
@@ -116,14 +129,15 @@ export default function WorkReportPage() {
 
   return (
     <div>
-      <PageHead eyebrow="BTBD Kho · Báo cáo công việc" title="Báo cáo công việc" sub={sub}
+      <PageHead eyebrow="BTBD Kho · Báo cáo" title="Báo cáo" sub={sub}
         actions={canAccess(profile, 'work.create') && <button className="btn primary" onClick={() => setForm({})}>+ Tạo báo cáo</button>} />
 
       <div className="stickytop">
         <FilterBar value={filters} defaults={DEFAULTS} onApply={applyFilters}
-          searchPlaceholder="Nội dung, mã MMTB, mã lỗi, CV-0012"
-          resetTitle="Đặt lại: 7 ngày gần nhất (tính cả hôm nay), trạng thái Đang làm"
+          searchPlaceholder="Nội dung, mã phiếu, mã MMTB, mã lỗi, CV-0012"
+          resetTitle="Đặt lại: 7 ngày gần nhất (tính cả hôm nay)"
           selects={[
+            { key: 'group', label: 'Loại báo cáo', options: [...REPORT_GROUPS] },
             { key: 'status', label: 'Trạng thái', options: Object.entries(STATUS).map(([value, [l]]) => ({ value, label: l })) },
             { key: 'warehouse', label: 'Kho', options: [...WAREHOUSES] },
             { key: 'type', label: 'Loại hình', options: [...TASK_TYPES] },
@@ -138,7 +152,7 @@ export default function WorkReportPage() {
         <div className="card skeleton" />
       ) : rows.length === 0 ? (
         <EmptyState>
-          Không có công việc nào khớp bộ lọc.{' '}
+          Không có báo cáo nào khớp bộ lọc.{' '}
           {isFiltered
             ? <>Hãy đổi khoảng ngày hoặc <button className="link" onClick={() => applyFilters(DEFAULTS)}>Xóa bộ lọc</button>.</>
             : canAccess(profile, 'work.create') && <>Bấm <button className="link" onClick={() => setForm({})}>+ Tạo báo cáo</button> để thêm việc mới.</>}
@@ -163,6 +177,17 @@ export default function WorkReportPage() {
                         <td data-l="Nội dung" className="wr-main">
                           <div className="small muted">{label(TASK_TYPES, r.task_type)}</div>
                           <button className="wr-content" onClick={() => setOpenId(open ? null : r.id)} aria-expanded={open}>{r.content}</button>
+                          {r.task_type === BTBD_TYPE && (
+                            <div className="small muted">
+                              Phiếu {r.voting_code} · {r.machine} · {r.staff_name}{' · '}
+                              {r.sheet_synced_at ? <span className="tag ok">Đã lên sheet</span> : (
+                                <>
+                                  <span className="tag warn" title={r.sheet_error ?? undefined}>Chưa lên sheet</span>{' '}
+                                  <button className="link" disabled={busyId === r.id} onClick={() => resync(r)}>Đẩy lại</button>
+                                </>
+                              )}
+                            </div>
+                          )}
                           {(r.asset_code || r.error_code || r.media.length > 0) && (
                             <div className="small muted">
                               {r.asset_code && <>MMTB {r.asset_code} · </>}{r.error_code && <>Lỗi {r.error_code} · </>}
@@ -182,7 +207,7 @@ export default function WorkReportPage() {
                       </tr>
                       {open && (
                         <tr className="detail"><td colSpan={8}>
-                          <b>Nguyên nhân & biện pháp:</b>
+                          <b>{r.task_type === BTBD_TYPE ? 'Biện pháp khắc phục:' : 'Nguyên nhân & biện pháp:'}</b>
                           <div className="pre">{r.cause_action}</div>
                           <MediaGrid items={r.media} />
                         </td></tr>
@@ -199,7 +224,7 @@ export default function WorkReportPage() {
         </>
       )}
 
-      {form && <WorkForm report={form.report} onClose={() => setForm(null)} onSaved={(t) => { setForm(null); setMsg({ ok: true, t }); load(); }} />}
+      {form && <WorkForm report={form.report} onClose={() => setForm(null)} onSaved={(t, ok) => { setForm(null); setMsg({ ok, t }); load(); }} />}
     </div>
   );
 }
