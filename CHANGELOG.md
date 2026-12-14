@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 0.8.7 – 14/12/2026
+- Đồng bộ Google Sheet: báo đúng lý do khi bị từ chối. Sửa hiển thị số thập phân thừa ở hộp Sửa tồn.
+
 ## 0.8.6 – 14/12/2026
 - Tồn kho: nút **Sửa tồn**; chênh lệch tự ghi vào log nhập/xuất, mục đích "Điều chỉnh tồn" (migration-010).
 

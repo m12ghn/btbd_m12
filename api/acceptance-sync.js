@@ -44,7 +44,12 @@ async function writeRow(sheetId, tab, row) {
   const q = (a1) => encodeURIComponent(`'${tab}'!${a1}`);
 
   const r0 = await fetch(`${api}/${q('A1:N')}?majorDimension=COLUMNS`, { headers: h });
-  if (r0.status === 403) throw new Error(`chưa share sheet cho ${sa.client_email} (quyền Người chỉnh sửa)`);
+  if (r0.status === 403) {
+    // 403 có nhiều nguyên nhân (chưa share, Sheets API chưa bật...): giữ lại lý do Google trả về
+    const why = (await r0.json().catch(() => null))?.error?.message ?? '';
+    if (/has not been used|is disabled/i.test(why)) throw new Error(`chưa bật Google Sheets API: ${why}`);
+    throw new Error(`Google từ chối (403): ${why} — kiểm tra đã share sheet cho ${sa.client_email} quyền Người chỉnh sửa`);
+  }
   if (!r0.ok) throw new Error(`Google Sheets lỗi ${r0.status}`);
   const cols = (await r0.json()).values || [];
   const colA = cols[0] || [];

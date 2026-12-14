@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { supabase } from '../../lib/supabase';
-import { nf } from '../../lib/fmt';
 import { useAuth } from '../../auth/AuthProvider';
 import { num, type Stock } from './types';
 
@@ -16,7 +15,7 @@ export default function AdjustForm({ item, onClose, onSaved }: { item: Stock; on
   const bad = [qtyNew, qtyUsed].some((v) => !/^\d+([.,]\d+)?$/.test(v.trim()));
   const dNew = num(qtyNew) - item.stock_new, dUsed = num(qtyUsed) - item.stock_used;
   const error = bad ? 'Số tồn phải từ 0 trở lên' : !dNew && !dUsed ? 'Số tồn chưa thay đổi' : !reason.trim() ? 'Nhập lý do sửa tồn' : null;
-  const diff = (d: number) => (d > 0 ? `+${nf(d, 2)}` : nf(d, 2));
+  const diff = (d: number) => (d > 0 ? `+${d}` : String(d));
 
   const save = async () => {
     if (error) return;
@@ -35,7 +34,7 @@ export default function AdjustForm({ item, onClose, onSaved }: { item: Stock; on
     <div className="msheet-scrim">
       <div className="msheet" role="dialog" aria-modal>
         <h3>Sửa tồn {item.code}</h3>
-        <p className="small muted">{item.name}<br />Đang ghi: New {nf(item.stock_new, 2)}, Like New {nf(item.stock_used, 2)}</p>
+        <p className="small muted">{item.name}<br />Đang ghi: New {item.stock_new}, Like New {item.stock_used}</p>
         <div className="row2">
           <label className="field">Tồn New thực tế *<input className="input" inputMode="decimal" value={qtyNew} onChange={(e) => setQtyNew(e.target.value)} /></label>
           <label className="field">Tồn Like New thực tế *<input className="input" inputMode="decimal" value={qtyUsed} onChange={(e) => setQtyUsed(e.target.value)} /></label>
