@@ -6,6 +6,9 @@ import { useAuth } from '../../auth/AuthProvider';
 import DateTimeQuick, { minusMin, nowLocal } from '../../components/DateTimeQuick';
 import { BTBD_TYPE, MAX, REPORT_GROUPS, TASK_TYPES, WAREHOUSES, type MediaItem, type WorkReport } from './constants';
 import { syncToSheet } from './sync';
+import MoveLines from '../inventory/MoveLines';
+import { linesError, saveMoves } from '../inventory/lines';
+import type { Line } from '../inventory/types';
 import MediaPicker from './MediaPicker';
 import LogList from './LogList';
 
@@ -56,6 +59,17 @@ export default function WorkForm({ report, onClose, onSaved }: Props) {
   const [saving, setSaving] = useState(false);
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [msg, setMsg] = useState<MsgState>(null);
+  // Xuất hàng kèm báo cáo
+  const [useStock, setUseStock] = useState(false);
+  const [lines, setLines] = useState<Line[]>([]);
+  const [used, setUsed] = useState<{ id: string; item_code: string; qty_new: number; qty_used: number; item: { name: string; unit: string | null } | null }[]>([]);
+  useEffect(() => {
+    if (!report) return;
+    supabase.from('stock_moves').select('id,item_code,qty_new,qty_used,item:items(name,unit)').eq('report_id', report.id)
+      .then(({ data }) => setUsed((data as unknown as typeof used) ?? []));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [report?.id]);
+  const stockErr = useStock ? linesError(lines, 'out') : null;
 
   // Lỗi từng ô bắt buộc (§11): hiện inline ngay dưới ô
   const errs = useMemo(() => {
@@ -75,7 +89,7 @@ export default function WorkForm({ report, onClose, onSaved }: Props) {
     if (!causeAction.trim()) e.causeAction = btbd ? 'Nhập biện pháp khắc phục' : 'Nhập nguyên nhân và biện pháp';
     return e;
   }, [group, taskType, startedAt, endedAt, warehouse, content, causeAction, btbd, votingCode, machine, staff]);
-  const valid = Object.keys(errs).length === 0;
+  const valid = Object.keys(errs).length === 0 && !stockErr;
   const fe = (k: string) => (touched[k] && errs[k] ? <span className="field-err">{errs[k]}</span> : null);
   const touch = (k: string) => () => setTouched((t) => ({ ...t, [k]: true }));
 
@@ -102,9 +116,18 @@ export default function WorkForm({ report, onClose, onSaved }: Props) {
       : await supabase.from('work_reports').insert(row).select('id,code').single();
     if (res.error) { setSaving(false); return setMsg({ ok: false, t: 'Lưu lỗi: ' + res.error.message }); }
     const c = code('CV', res.data.code);
-    const done = editing ? `Đã lưu thay đổi ${c}` : `Đã tạo ${c}`;
+    let done = editing ? `Đã lưu thay đổi ${c}` : `Đã tạo ${c}`;
+    let stockFail: string | null = null;
+    if (useStock) {
+      stockFail = await saveMoves(lines, {
+        kind: 'out', moved_at: fromLocalInput(endedAt || startedAt), person: (btbd ? staff.trim() : profile?.full_name) || null,
+        purpose: btbd ? 'Bảo dưỡng' : group === 'su_co' ? 'Sửa chữa sự cố' : 'Khác', note: `${c}: ${content.trim()}`.slice(0, 1000), report_id: res.data.id,
+      });
+      if (!stockFail) done += `, xuất kho ${lines.length} vật tư`;
+    }
     const sync = btbd ? await syncToSheet(res.data.id) : null;
     setSaving(false);
+    if (stockFail) return onSaved(`${done} nhưng CHƯA xuất được kho: ${stockFail}. Vào tab Xuất nhập kho để xuất lại.`, false);
     if (sync) return onSaved(`${done} nhưng chưa lên Google Sheet: ${sync}. Bấm "Đẩy lại" ở dòng đó.`, false);
     onSaved(btbd ? `${done} và ghi vào Google Sheet` : done, true);
   };
@@ -203,6 +226,21 @@ export default function WorkForm({ report, onClose, onSaved }: Props) {
         </label>
 
         <MediaPicker media={media} setMedia={setMedia} onUploading={setUploading} />
+
+        {used.length > 0 && (
+          <div className="field">Vật tư đã xuất theo báo cáo này
+            {used.map((u) => <div key={u.id} className="small">• {u.item_code} {u.item?.name}: {u.qty_new + u.qty_used} {u.item?.unit}</div>)}
+          </div>
+        )}
+        <div className="field">Có xuất hàng không?
+          <div className="seg" role="radiogroup">
+            {([[false, 'Không'], [true, 'Có']] as const).map(([v, l]) => (
+              <button type="button" key={l} role="radio" aria-checked={useStock === v} className={'seg-btn ' + (useStock === v ? 'on warn' : '')} onClick={() => setUseStock(v)}>{l}</button>
+            ))}
+          </div>
+        </div>
+        {useStock && <MoveLines kind="out" lines={lines} onChange={setLines} />}
+        {useStock && lines.length > 0 && stockErr && <span className="field-err">{stockErr}</span>}
 
         </>}
 

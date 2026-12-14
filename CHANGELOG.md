@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## 0.8.0 – 14/12/2026
+- Tab **Xuất nhập kho**: nút Nhập kho / Xuất kho (nhiều vật tư một lần, ảnh đính kèm), sub-tab **Log nhập / xuất** và **Tồn kho**, tải Excel. Không xuất quá tồn; nhập được mã vật tư mới. Bảng `items`, `stock_moves`, view `stock` (migration-008).
+- Báo cáo: mục **Có xuất hàng không?** để xuất kho ngay trong báo cáo.
+
 ## 0.7.0 – 14/12/2026
 - Checklist ca: tách **Công việc** và **Sự vụ** (2 nút ghi nhận, 2 danh sách).
   - Công việc: "Ngày hoàn tất" đổi thành **Dự kiến hoàn tất** (quá hạn hiện nhãn đỏ); **giao cho nhiều người**. Các mục cũ chuyển thành Công việc.

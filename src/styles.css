@@ -170,3 +170,5 @@ b.me { color: var(--orange); }
 .suggest button { min-height:44px; text-align:left; background:none; border:0; border-bottom:1px solid var(--line); padding:6px 12px; cursor:pointer; }
 .pick { display:flex; flex-direction:column; gap:6px; }
 .pick .seg-btn { text-align:left; padding:8px 12px; }
+.line { border:1px solid var(--line); border-radius:10px; padding:10px; margin:6px 0; background:#fafafa; }
+.line-head { display:flex; justify-content:space-between; gap:8px; align-items:flex-start; }
