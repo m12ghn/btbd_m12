@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 0.8.5 – 14/12/2026
+- Xuất nhập kho: nút **Tạo mã tồn mới** (mã ME/MF gợi ý sẵn, sửa được); mọi người dùng được tạo.
+
 ## 0.8.4 – 14/12/2026
 - Allow list: chỉ email trong `btbd_m12.allowed_emails` mới dùng được app (migration-009).
 

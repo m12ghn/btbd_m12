@@ -13,6 +13,7 @@ import Msg, { useMsg } from '../../components/Msg';
 import { useDialog } from '../../components/Dialog';
 import MediaGrid from '../work/MediaGrid';
 import MoveForm from './MoveForm';
+import ItemForm from './ItemForm';
 import { KIND_LABEL, type Move, type Stock } from './types';
 
 const DEFAULTS: Filters = { view: 'log', from: ymdVN(-29), to: ymdVN(0), q: '', kind: '', code: '', brand: '', model: '', unit: '', person: '', purpose: '', status: '' };
@@ -98,6 +99,7 @@ export default function InventoryPage() {
   const [loading, setLoading] = useState(true);
   const [loadErr, setLoadErr] = useState<string | null>(null);
   const [form, setForm] = useState<'in' | 'out' | null>(null);
+  const [newItem, setNewItem] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
   const [draft, setDraft] = useState<Filters>(filters);
   const [msg, setMsg] = useMsg();
@@ -152,6 +154,7 @@ export default function InventoryPage() {
         actions={canEdit && <>
           <button className="btn primary" onClick={() => setForm('out')}>− Xuất kho</button>
           <button className="btn" onClick={() => setForm('in')}>+ Nhập kho</button>
+          <button className="btn" onClick={() => setNewItem(true)}>+ Tạo mã tồn mới</button>
         </>} />
 
       <div className="seg subtabs" role="tablist">
@@ -247,6 +250,16 @@ export default function InventoryPage() {
             : <TableTools<Stock> total={total} exportName={`ton-kho_${ymdVN(0)}`}
                 exportCols={STOCK_COLS} fetchAll={async () => filtered as Stock[]} onError={(t) => setMsg({ ok: false, t })} />}
         </>
+      )}
+
+      {newItem && (
+        <div className="msheet-scrim">
+          <div className="msheet" role="dialog" aria-modal>
+            <h3>Tạo mã tồn mới</h3>
+            <ItemForm onClose={() => setNewItem(false)}
+              onCreated={(it) => { setNewItem(false); setMsg({ ok: true, t: `Đã tạo mã ${it.code}. Tồn đang là 0, dùng Nhập kho để thêm số lượng.` }); load(); }} />
+          </div>
+        </div>
       )}
 
       {form && <MoveForm kind={form} onClose={() => setForm(null)} onSaved={(t) => { setForm(null); setMsg({ ok: true, t }); load(); }} />}

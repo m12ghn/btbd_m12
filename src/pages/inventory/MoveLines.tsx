@@ -1,16 +1,13 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
-import { useAuth } from '../../auth/AuthProvider';
+import ItemForm from './ItemForm';
 import type { Line, Stock } from './types';
 
 /** Chọn vật tư + số lượng. Xuất: chỉ tìm trong vật tư kho HCM20 đang còn hàng. Nhập: tìm cả danh mục GHN, thêm được mã mới. */
 export default function MoveLines({ kind, lines, onChange }: { kind: 'in' | 'out'; lines: Line[]; onChange: (l: Line[]) => void }) {
-  const { profile } = useAuth();
   const [q, setQ] = useState('');
   const [found, setFound] = useState<Stock[]>([]);
   const [adding, setAdding] = useState(false);
-  const [nu, setNu] = useState({ code: '', name: '', model: '', brand: '', unit: 'Cái' });
-  const [err, setErr] = useState<string | null>(null);
 
   useEffect(() => {
     const v = q.replace(/[,()%*\\]/g, ' ').trim();
@@ -31,16 +28,6 @@ export default function MoveLines({ kind, lines, onChange }: { kind: 'in' | 'out
     setQ(''); setFound([]);
   };
   const set = (i: number, p: Partial<Line>) => onChange(lines.map((l, j) => (j === i ? { ...l, ...p } : l)));
-
-  const createItem = async () => {
-    const code = nu.code.trim().toUpperCase();
-    if (!code || !nu.name.trim()) return setErr('Nhập mã nội bộ và tên vật tư');
-    const row = { code, name: nu.name.trim(), model: nu.model.trim() || null, brand: nu.brand.trim() || null, unit: nu.unit.trim() || null, created_by: profile!.id };
-    const { error } = await supabase.from('items').insert(row);
-    if (error) return setErr(error.code === '23505' ? `Mã ${code} đã có, hãy tìm trong danh sách` : error.message);
-    setErr(null); setAdding(false);
-    add({ ...row, in_hcm20: false, total_in: 0, total_out: 0, stock_new: 0, stock_used: 0, stock: 0 });
-  };
 
   return (
     <div className="field">Vật tư *
@@ -81,20 +68,7 @@ export default function MoveLines({ kind, lines, onChange }: { kind: 'in' | 'out
       {kind === 'in' && !adding && <button type="button" className="link" onClick={() => setAdding(true)}>+ Thêm mã vật tư mới</button>}
       {adding && (
         <div className="line">
-          <div className="row2">
-            <label className="field">Mã nội bộ *<input className="input" value={nu.code} maxLength={50} onChange={(e) => setNu({ ...nu, code: e.target.value.toUpperCase() })} /></label>
-            <label className="field">Đơn vị<input className="input" value={nu.unit} onChange={(e) => setNu({ ...nu, unit: e.target.value })} /></label>
-          </div>
-          <label className="field">Tên vật tư *<input className="input" value={nu.name} maxLength={300} onChange={(e) => setNu({ ...nu, name: e.target.value })} /></label>
-          <div className="row2">
-            <label className="field">Model<input className="input" value={nu.model} onChange={(e) => setNu({ ...nu, model: e.target.value })} /></label>
-            <label className="field">Hãng<input className="input" value={nu.brand} onChange={(e) => setNu({ ...nu, brand: e.target.value })} /></label>
-          </div>
-          {err && <span className="field-err">{err}</span>}
-          <div className="dialog-actions">
-            <button type="button" className="btn" onClick={() => { setAdding(false); setErr(null); }}>Bỏ</button>
-            <button type="button" className="btn primary" onClick={createItem}>Thêm mã</button>
-          </div>
+          <ItemForm onClose={() => setAdding(false)} onCreated={(it) => { setAdding(false); add(it); }} />
         </div>
       )}
     </div>
