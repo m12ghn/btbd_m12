@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 0.8.2 – 14/12/2026
+- Ghi nhận sự vụ: chọn Mã thiết bị, tự điền Tên thiết bị.
+
 ## 0.8.1 – 14/12/2026
 - Xuất nhập kho: bộ lọc nhiều trường, chọn nhiều có tìm kiếm; sửa ô tìm bị phình to ở tab Tồn kho.
 - Cố định tiêu đề các bảng danh sách khi cuộn.

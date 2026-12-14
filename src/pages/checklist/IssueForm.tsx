@@ -61,7 +61,7 @@ export default function IssueForm({ kind, issue, members, onClose, onSaved }: Pr
       assignee_ids: assignees,
       due_at: dueAt ? fromLocalInput(dueAt) : null,
       media,
-    } : { kind, description: description.trim(), media };
+    } : { kind, asset_code: assetCode.trim() || null, machine: machine.trim() || null, description: description.trim(), media };
     const res = editing
       ? await supabase.from('shift_issues').update(row).eq('id', issue!.id).select('code').single()
       : await supabase.from('shift_issues').insert(row).select('code').single();
@@ -78,7 +78,6 @@ export default function IssueForm({ kind, issue, members, onClose, onSaved }: Pr
         <h3>{editing ? `Sửa ${code(issueCode(kind), issue!.code)}` : task ? 'Ghi nhận công việc' : 'Ghi nhận sự vụ'}</h3>
         {!task && <p className="small muted">Ngày ghi nhận và người ghi nhận được lưu tự động.</p>}
 
-        {task && <>
         <label className="field">Mã thiết bị
           <input className="input" list="dl-si-machine" placeholder="Gõ hoặc chọn" value={assetCode} maxLength={50} onChange={(e) => onAsset(e.target.value)} />
           <datalist id="dl-si-machine">{machines.map((m) => <option key={m.code} value={m.code}>{m.name} · {m.grp}</option>)}</datalist>
@@ -87,8 +86,6 @@ export default function IssueForm({ kind, issue, members, onClose, onSaved }: Pr
         <label className="field">Tên thiết bị
           <input className="input" value={machine} maxLength={200} onChange={(e) => setMachine(e.target.value)} placeholder="Tự điền khi chọn mã thiết bị" />
         </label>
-
-        </>}
 
         <label className="field">{task ? 'Mô tả công việc' : 'Mô tả sự vụ'} *
           <textarea className="input" rows={4} value={description} maxLength={2000} onChange={(e) => setDescription(e.target.value)} onBlur={touch('description')} />

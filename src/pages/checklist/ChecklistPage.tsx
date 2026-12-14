@@ -58,6 +58,8 @@ const taskCols = (members: Member[]): XlsxCol<IssueRow>[] => [
 
 const INCIDENT_COLS: XlsxCol<IssueRow>[] = [
   { header: 'Mã', value: (r) => code(issueCode(r.kind), r.code), width: 10 },
+  { header: 'Mã thiết bị', value: (r) => r.asset_code, width: 16 },
+  { header: 'Tên thiết bị', value: (r) => r.machine, width: 30 },
   { header: 'Mô tả sự vụ', value: (r) => r.description, width: 60 },
   { header: 'Người ghi nhận', value: (r) => memberName(r.creator), width: 22 },
   { header: 'Ngày ghi nhận', value: (r) => fmtDT(r.created_at), width: 17 },
