@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 0.8.4 – 14/12/2026
+- Allow list: chỉ email trong `btbd_m12.allowed_emails` mới dùng được app (migration-009).
+
 ## 0.8.3 – 14/12/2026
 - Xuất nhập kho: bộ lọc thu gọn, danh sách cao hơn và cuộn lên/xuống thay cho phân trang (cả Log và Tồn kho).
 

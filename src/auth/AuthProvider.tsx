@@ -22,6 +22,8 @@ type Ctx = {
 
 /** Đọc hồ sơ BTBD; lần đầu thì tạo (role staff). Nếu tạo bị trùng (đã có người tạo trước) thì đọc lại. */
 async function loadProfile(s: Session): Promise<{ data: Profile | null; err: string | null }> {
+  const allowed = await supabase.rpc('is_allowed');
+  if (allowed.data === false) return { data: null, err: `${s.user.email} chưa có trong danh sách được dùng app. Liên hệ quản lý để được thêm.` };
   const read = () => supabase.from('profiles').select('*').eq('id', s.user.id).maybeSingle();
   const first = await read();
   if (first.data) return { data: first.data as Profile, err: null };
