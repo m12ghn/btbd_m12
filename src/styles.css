@@ -201,3 +201,4 @@ b.me { color: var(--orange); }
   .vt-wrap.fill { max-height:max(420px, calc(100vh - 200px)); }
   .vt-wrap.fill .tbl td { padding:6px 10px; }
 }
+.vt-wrap.fill .icon-btn { min-width:34px; min-height:30px; }

@@ -14,6 +14,7 @@ import { useDialog } from '../../components/Dialog';
 import MediaGrid from '../work/MediaGrid';
 import MoveForm from './MoveForm';
 import ItemForm from './ItemForm';
+import AdjustForm from './AdjustForm';
 import { KIND_LABEL, type Move, type Stock } from './types';
 
 const DEFAULTS: Filters = { view: 'log', from: ymdVN(-29), to: ymdVN(0), q: '', kind: '', code: '', brand: '', model: '', unit: '', person: '', purpose: '', status: '' };
@@ -100,6 +101,7 @@ export default function InventoryPage() {
   const [loadErr, setLoadErr] = useState<string | null>(null);
   const [form, setForm] = useState<'in' | 'out' | null>(null);
   const [newItem, setNewItem] = useState(false);
+  const [adjust, setAdjust] = useState<Stock | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [draft, setDraft] = useState<Filters>(filters);
   const [msg, setMsg] = useMsg();
@@ -227,7 +229,7 @@ export default function InventoryPage() {
               </table>
             ) : (
               <table className="tbl wr-tbl">
-                <thead><tr><th>Mã</th><th>Vật tư</th><th>Tổng nhập</th><th>Tổng xuất</th><th>Tồn New</th><th>Tồn Like New</th><th>Tồn kho</th></tr></thead>
+                <thead><tr><th>Mã</th><th>Vật tư</th><th>Tổng nhập</th><th>Tổng xuất</th><th>Tồn New</th><th>Tồn Like New</th><th>Tồn kho</th><th></th></tr></thead>
                 <tbody>
                   {(rows as Stock[]).map((s) => (
                     <tr key={s.code}>
@@ -238,6 +240,7 @@ export default function InventoryPage() {
                       <td data-l="Tồn New">{nf(s.stock_new)}</td>
                       <td data-l="Tồn Like New">{nf(s.stock_used)}</td>
                       <td data-l="Tồn kho"><span className={'tag ' + (s.stock > 0 ? 'ok' : 'bad')}>{nf(s.stock)}</span></td>
+                      <td className="row-actions">{canEdit && <button className="icon-btn" title="Sửa tồn" aria-label={`Sửa tồn ${s.code}`} onClick={() => setAdjust(s)}>✏️</button>}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -261,6 +264,8 @@ export default function InventoryPage() {
           </div>
         </div>
       )}
+
+      {adjust && <AdjustForm item={adjust} onClose={() => setAdjust(null)} onSaved={(t) => { setAdjust(null); setMsg({ ok: true, t }); load(); }} />}
 
       {form && <MoveForm kind={form} onClose={() => setForm(null)} onSaved={(t) => { setForm(null); setMsg({ ok: true, t }); load(); }} />}
     </div>

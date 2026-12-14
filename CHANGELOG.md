@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 0.8.6 – 14/12/2026
+- Tồn kho: nút **Sửa tồn**; chênh lệch tự ghi vào log nhập/xuất, mục đích "Điều chỉnh tồn" (migration-010).
+
 ## 0.8.5 – 14/12/2026
 - Xuất nhập kho: nút **Tạo mã tồn mới** (mã ME/MF gợi ý sẵn, sửa được); mọi người dùng được tạo.
 
