@@ -95,8 +95,6 @@ export default function InventoryPage() {
   const [, setSp] = useSearchParams();
   const view = filters.view === 'stock' ? 'stock' : 'log';
   const [data, setData] = useState<{ view: string; rows: (Move | Stock)[] }>({ view: '', rows: [] });
-  const [page, setPage] = useState(1);
-  const [size, setSize] = useState(25);
   const [loading, setLoading] = useState(true);
   const [loadErr, setLoadErr] = useState<string | null>(null);
   const [form, setForm] = useState<'in' | 'out' | null>(null);
@@ -116,7 +114,7 @@ export default function InventoryPage() {
   }, [view, filters.from, filters.to]);
 
   useEffect(() => { load(); }, [load]);
-  useEffect(() => { setPage(1); setDraft(filters); }, [filters]);
+  useEffect(() => { setDraft(filters); }, [filters]);
 
   const all = useMemo(() => (data.view === view ? data.rows : []), [data, view]);
   const fields = FIELDS[view];
@@ -131,7 +129,7 @@ export default function InventoryPage() {
   })) as Record<string, Option[]>, [all, view]);
   const filtered = useMemo(() => all.filter((r) => matches(r, filters, fields)), [all, filters, fields]);
   const total = filtered.length;
-  const rows = filtered.slice((page - 1) * size, page * size);
+  const rows = filtered;
 
   if (!canAccess(profile, 'inventory.view')) return <NoAccess />;
   const canEdit = canAccess(profile, 'inventory.edit');
@@ -145,7 +143,7 @@ export default function InventoryPage() {
   };
   const canDelete = (m: Move) => m.source === 'app' && (m.created_by === profile?.id || ['manager', 'dev'].includes(profile?.role ?? ''));
 
-  const goView = (v: string) => { setPage(1); setSp(v === 'stock' ? { view: v } : {}, { replace: true }); };
+  const goView = (v: string) => { setSp(v === 'stock' ? { view: v } : {}, { replace: true }); };
 
   return (
     <div>
@@ -162,7 +160,7 @@ export default function InventoryPage() {
         ))}
       </div>
 
-      <form className="card filter-grid" onSubmit={(e) => { e.preventDefault(); applyFilters(draft); }}>
+      <form className="card filter-grid compact" onSubmit={(e) => { e.preventDefault(); applyFilters(draft); }}>
         {view === 'log' && (
           <>
             <label className="field">Từ ngày<input className="input" type="date" value={draft.from} max={draft.to} onChange={(e) => setDraft({ ...draft, from: e.target.value })} /></label>
@@ -193,7 +191,7 @@ export default function InventoryPage() {
         <EmptyState>{view === 'log' ? 'Không có phiếu nhập/xuất nào khớp bộ lọc.' : 'Chưa có vật tư nào trong kho khớp điều kiện.'}</EmptyState>
       ) : (
         <>
-          <div className="vt-wrap">
+          <div className="vt-wrap fill" key={view}>
             {view === 'log' ? (
               <table className="tbl wr-tbl">
                 <thead><tr><th>Loại</th><th>Ngày</th><th>Vật tư</th><th>SL New</th><th>SL Like New</th><th>Người</th><th>Mục đích</th><th></th></tr></thead>
@@ -244,9 +242,9 @@ export default function InventoryPage() {
             )}
           </div>
           {view === 'log'
-            ? <TableTools<Move> total={total} page={page} size={size} onPage={setPage} onSize={(n) => { setSize(n); setPage(1); }} exportName={`log-kho_${filters.from}_${filters.to}`}
+            ? <TableTools<Move> total={total} exportName={`log-kho_${filters.from}_${filters.to}`}
                 exportCols={LOG_COLS} fetchAll={async () => filtered as Move[]} onError={(t) => setMsg({ ok: false, t })} />
-            : <TableTools<Stock> total={total} page={page} size={size} onPage={setPage} onSize={(n) => { setSize(n); setPage(1); }} exportName={`ton-kho_${ymdVN(0)}`}
+            : <TableTools<Stock> total={total} exportName={`ton-kho_${ymdVN(0)}`}
                 exportCols={STOCK_COLS} fetchAll={async () => filtered as Stock[]} onError={(t) => setMsg({ ok: false, t })} />}
         </>
       )}

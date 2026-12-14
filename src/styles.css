@@ -190,3 +190,14 @@ b.me { color: var(--orange); }
 
 /* Cố định tiêu đề bảng: bảng cuộn trong khung riêng */
 @media (min-width: 761px) { .vt-wrap { overflow:auto; max-height:calc(100vh - 90px); } .tbl th { z-index:1; box-shadow:0 1px 0 var(--line); } }
+
+/* Trang kho: bộ lọc gọn, danh sách cao và cuộn (không phân trang) */
+@media (min-width: 761px) {
+  .filter-grid.compact { grid-template-columns:repeat(auto-fill, minmax(150px,1fr)); gap:6px 8px; padding:8px 10px; }
+  .filter-grid.compact .field { font-size:12px; }
+  .filter-grid.compact .field .input { margin-top:2px; }
+  .filter-grid.compact .input, .filter-grid.compact .btn { min-height:34px; padding:4px 8px; font-size:14px; }
+  .filter-grid.compact .ms-pop .input { min-height:38px; }
+  .vt-wrap.fill { max-height:max(420px, calc(100vh - 200px)); }
+  .vt-wrap.fill .tbl td { padding:6px 10px; }
+}

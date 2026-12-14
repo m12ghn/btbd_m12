@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 0.8.3 – 14/12/2026
+- Xuất nhập kho: bộ lọc thu gọn, danh sách cao hơn và cuộn lên/xuống thay cho phân trang (cả Log và Tồn kho).
+
 ## 0.8.2 – 14/12/2026
 - Ghi nhận sự vụ: chọn Mã thiết bị, tự điền Tên thiết bị.
 

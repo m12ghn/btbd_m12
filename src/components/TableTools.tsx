@@ -6,17 +6,18 @@ export type XlsxCol<T> = { header: string; value: (r: T) => string | number | nu
 
 type Props<T> = {
   total: number;
-  page: number;
-  size: number;
-  onPage: (p: number) => void;
-  onSize: (s: number) => void;
+  /** Bỏ trống 4 prop phân trang khi danh sách hiện hết và cuộn */
+  page?: number;
+  size?: number;
+  onPage?: (p: number) => void;
+  onSize?: (s: number) => void;
   exportName?: string;
   exportCols?: XlsxCol<T>[];
   fetchAll?: () => Promise<T[]>;   // lấy đủ dòng theo bộ lọc hiện tại
   onError?: (t: string) => void;
 };
 
-export default function TableTools<T>({ total, page, size, onPage, onSize, exportName, exportCols, fetchAll, onError }: Props<T>) {
+export default function TableTools<T>({ total, page = 1, size = Infinity, onPage, onSize, exportName, exportCols, fetchAll, onError }: Props<T>) {
   const pages = Math.max(1, Math.ceil(total / size));
   const [busy, setBusy] = useState(false);
 
@@ -41,11 +42,13 @@ export default function TableTools<T>({ total, page, size, onPage, onSize, expor
   return (
     <div className="tabletools">
       <span className="muted small">{total.toLocaleString('vi-VN')} dòng</span>
-      <select className="input tt-size" value={size} onChange={(e) => onSize(Number(e.target.value))} aria-label="Số dòng mỗi trang">
-        <option value={25}>25 / trang</option>
-        <option value={50}>50 / trang</option>
-      </select>
-      {pages > 1 && (
+      {onSize && (
+        <select className="input tt-size" value={size} onChange={(e) => onSize(Number(e.target.value))} aria-label="Số dòng mỗi trang">
+          <option value={25}>25 / trang</option>
+          <option value={50}>50 / trang</option>
+        </select>
+      )}
+      {onPage && pages > 1 && (
         <span className="pager">
           <button className="btn" disabled={page <= 1} onClick={() => onPage(page - 1)}>‹ Trước</button>
           <span className="small">Trang {page}/{pages}</span>
