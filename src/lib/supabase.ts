@@ -8,7 +8,3 @@ export const supabaseConfigured = Boolean(url && anon);
 export const supabase = createClient(url || 'http://localhost', anon || 'missing', {
   db: { schema: 'btbd_m12' },
 });
-
-export const ALLOWED_DOMAIN = 'ghn.vn';
-export const isAllowedEmail = (email?: string | null) =>
-  !!email && email.toLowerCase().endsWith('@' + ALLOWED_DOMAIN);

@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 0.9.0 – 15/12/2026
+- Tạm bỏ allow list và giới hạn @ghn.vn: đăng nhập bằng email bất kỳ là dùng được app (migration-011).
+
 ## 0.8.7 – 14/12/2026
 - Đồng bộ Google Sheet: báo đúng lý do khi bị từ chối. Sửa hiển thị số thập phân thừa ở hộp Sửa tồn.
 

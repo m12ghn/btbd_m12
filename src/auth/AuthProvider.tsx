@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { supabase, isAllowedEmail } from '../lib/supabase';
+import { supabase } from '../lib/supabase';
 
 export type Profile = {
   id: string;
@@ -51,14 +51,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const handle = async (s: Session | null) => {
-      if (s && !isAllowedEmail(s.user.email)) {
-        await supabase.auth.signOut();
-        setError('Chỉ chấp nhận email @ghn.vn.');
-        setSession(null);
-        setProfile(null);
-        setLoading(false);
-        return;
-      }
       setSession(s);
       if (s) {
         // Gom các lần gọi trùng cho cùng một user (tải trang + sự kiện đăng nhập chạy cùng lúc)

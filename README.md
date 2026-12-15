@@ -1,7 +1,7 @@
 # BTBD Kho M12
 
 Vite + React + TypeScript, hàm Vercel trong `api/`, Supabase (Auth, Postgres, Storage, RLS).
-Đăng nhập: Google (chỉ @ghn.vn) hoặc mã OTP gửi về email @ghn.vn.
+Đăng nhập: Google hoặc mã OTP gửi về email (tạm mở cho mọi email, migration-011).
 
 ## Chạy trên máy
 ```

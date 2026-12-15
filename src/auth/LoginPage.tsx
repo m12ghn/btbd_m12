@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { supabase, supabaseConfigured, isAllowedEmail, ALLOWED_DOMAIN } from '../lib/supabase';
+import { supabase, supabaseConfigured } from '../lib/supabase';
 import { useAuth } from './AuthProvider';
 
 export default function LoginPage() {
@@ -15,14 +15,14 @@ export default function LoginPage() {
       provider: 'google',
       options: {
         redirectTo: window.location.origin,
-        queryParams: { hd: ALLOWED_DOMAIN, prompt: 'select_account' },
+        queryParams: { prompt: 'select_account' },
       },
     });
   };
 
   const sendCode = async () => {
     const e = email.trim().toLowerCase();
-    if (!isAllowedEmail(e)) return setMsg('Vui lòng dùng email @ghn.vn');
+    if (!e.includes('@')) return setMsg('Vui lòng nhập email');
     setBusy(true);
     const { error } = await supabase.auth.signInWithOtp({ email: e, options: { shouldCreateUser: true } });
     setBusy(false);
@@ -42,17 +42,17 @@ export default function LoginPage() {
     <div className="login">
       <div className="card login-card">
         <h1>BTBD Kho M12</h1>
-        <p className="muted">Đăng nhập bằng tài khoản @ghn.vn</p>
+        <p className="muted">Đăng nhập bằng email của bạn</p>
         {!supabaseConfigured && <p className="error">Chưa cấu hình VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY.</p>}
         {authError && <p className="error">{authError}</p>}
 
-        <button className="btn primary block" onClick={google}>Đăng nhập bằng Google (@ghn.vn)</button>
+        <button className="btn primary block" onClick={google}>Đăng nhập bằng Google</button>
 
         <div className="divider">hoặc nhận mã qua email</div>
 
         {step === 'email' ? (
           <>
-            <input className="input" type="email" placeholder="ten@ghn.vn" value={email} onChange={(e) => setEmail(e.target.value)} />
+            <input className="input" type="email" placeholder="email@..." value={email} onChange={(e) => setEmail(e.target.value)} />
             <button className="btn block" disabled={busy} onClick={sendCode}>Gửi mã</button>
           </>
         ) : (
