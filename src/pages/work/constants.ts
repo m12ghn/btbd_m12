@@ -10,7 +10,12 @@ export const TASK_TYPES = [
   { value: 'bao_duong_dinh_ky', group: 'cong_viec', label: 'Báo cáo BTBD (bảo dưỡng định kỳ)' },
   { value: 'phu_tro_lap_moi', group: 'cong_viec', label: 'Báo cáo công việc phụ trợ, lắp mới' },
   { value: 'truc_ca', group: 'cong_viec', label: 'Báo cáo trực ca sản xuất' },
+  { value: 'cai_tien', group: 'cong_viec', label: 'Báo cáo cải tiến' },
 ] as const;
+
+/** Loại tách riêng Nguyên nhân / Biện pháp thực hiện / Biện pháp khắc phục (sự cố và cải tiến) */
+export const CAI_TIEN_TYPE = 'cai_tien';
+export const hasSplitFields = (t: string) => t.startsWith('su_co') || t === CAI_TIEN_TYPE;
 
 /** Loại dùng form Nghiệm thu (và đẩy sang Google Sheet nghiệm thu) */
 export const BTBD_TYPE = 'bao_duong_dinh_ky';
@@ -23,7 +28,7 @@ export const WAREHOUSES = [
 
 export const FIELD_LABEL: Record<string, string> = {
   task_type: 'Loại hình', voting_code: 'Mã số phiếu', machine: 'Máy móc thiết bị', staff_name: 'Nhân viên bảo trì', started_at: 'Bắt đầu', ended_at: 'Kết thúc', warehouse: 'Kho', asset_code: 'Mã MMTB',
-  error_code: 'Mã lỗi', content: 'Nội dung', cause_action: 'Nguyên nhân & biện pháp',
+  error_code: 'Mã lỗi', content: 'Nội dung', cause_action: 'Nguyên nhân & biện pháp', cause: 'Nguyên nhân', measure: 'Biện pháp thực hiện', remedy: 'Biện pháp khắc phục',
   media: 'Ảnh/video', status: 'Trạng thái',
 };
 
@@ -43,6 +48,9 @@ export type WorkReport = {
   error_code: string | null;
   content: string;
   cause_action: string;
+  cause: string | null;
+  measure: string | null;
+  remedy: string | null;
   media: MediaItem[];
   status: 'doing' | 'done';
   voting_code: string | null;

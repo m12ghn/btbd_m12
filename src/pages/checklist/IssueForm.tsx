@@ -25,6 +25,7 @@ export default function IssueForm({ kind, issue, members, onClose, onSaved }: Pr
   const [uploading, setUploading] = useState(0);
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [saving, setSaving] = useState(false);
+  const [dueBad, setDueBad] = useState(false);
   const [msg, setMsg] = useState<MsgState>(null);
 
   useEffect(() => {
@@ -44,7 +45,7 @@ export default function IssueForm({ kind, issue, members, onClose, onSaved }: Pr
     if (!description.trim()) e.description = task ? 'Nhập mô tả công việc' : 'Nhập mô tả sự vụ';
     return e;
   }, [description, task]);
-  const valid = Object.keys(errs).length === 0;
+  const valid = Object.keys(errs).length === 0 && !dueBad;
   const fe = (k: string) => (touched[k] && errs[k] ? <span className="field-err">{errs[k]}</span> : null);
   const touch = (k: string) => () => setTouched((t) => ({ ...t, [k]: true }));
 
@@ -106,7 +107,7 @@ export default function IssueForm({ kind, issue, members, onClose, onSaved }: Pr
         <MemberPicker members={members} value={assignees} onChange={setAssignees} />
 
         <label className="field">Dự kiến hoàn tất
-          <DateTimeQuick value={dueAt} onChange={setDueAt} clearable
+          <DateTimeQuick value={dueAt} onChange={setDueAt} onInvalid={setDueBad} clearable
             quick={[{ label: 'Hết hôm nay', value: () => nowLocal().slice(0, 10) + 'T23:59' }, { label: 'Ngày mai', value: () => minusMin(-24 * 60) }, { label: '3 ngày nữa', value: () => minusMin(-3 * 24 * 60) }]} />
           <span className="small muted">Không bắt buộc.</span>
         </label>

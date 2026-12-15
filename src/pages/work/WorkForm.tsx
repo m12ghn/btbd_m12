@@ -4,7 +4,7 @@ import { code, fromLocalInput, toLocalInput } from '../../lib/fmt';
 import Msg, { type MsgState } from '../../components/Msg';
 import { useAuth } from '../../auth/AuthProvider';
 import DateTimeQuick, { minusMin, nowLocal } from '../../components/DateTimeQuick';
-import { BTBD_TYPE, MAX, REPORT_GROUPS, TASK_TYPES, WAREHOUSES, type MediaItem, type WorkReport } from './constants';
+import { BTBD_TYPE, CAI_TIEN_TYPE, MAX, REPORT_GROUPS, hasSplitFields, TASK_TYPES, WAREHOUSES, type MediaItem, type WorkReport } from './constants';
 import { syncToSheet } from './sync';
 import MoveLines from '../inventory/MoveLines';
 import { linesError, saveMoves } from '../inventory/lines';
@@ -26,6 +26,8 @@ export default function WorkForm({ report, onClose, onSaved }: Props) {
   const [taskType, setTaskType] = useState(report?.task_type ?? '');
   const [group, setGroup] = useState<string>(TASK_TYPES.find((t) => t.value === report?.task_type)?.group ?? '');
   const btbd = taskType === BTBD_TYPE;
+  const split = hasSplitFields(taskType);
+  const cai = taskType === CAI_TIEN_TYPE;
   const [votingCode, setVotingCode] = useState(report?.voting_code ?? '');
   const [machine, setMachine] = useState(report?.machine ?? '');
   const [staff, setStaff] = useState(report?.staff_name ?? profile?.full_name ?? '');
@@ -54,6 +56,12 @@ export default function WorkForm({ report, onClose, onSaved }: Props) {
   const [errorCode, setErrorCode] = useState(report?.error_code ?? '');
   const [content, setContent] = useState(report?.content ?? '');
   const [causeAction, setCauseAction] = useState(report?.cause_action ?? '');
+  const [cause, setCause] = useState(report?.cause ?? '');
+  const [measure, setMeasure] = useState(report?.measure ?? '');
+  const [remedy, setRemedy] = useState(report?.remedy ?? '');
+  const [startBad, setStartBad] = useState(false);
+  const [endBad, setEndBad] = useState(false);
+  const legacy = split && !!report?.cause_action && !report.cause && !report.measure && !report.remedy ? report.cause_action : '';
   const [media, setMedia] = useState<MediaItem[]>(report?.media ?? []);
   const [uploading, setUploading] = useState(0);
   const [saving, setSaving] = useState(false);
@@ -86,10 +94,13 @@ export default function WorkForm({ report, onClose, onSaved }: Props) {
       if (!endedAt) e.endedAt = 'Chọn thời gian kết thúc';
     }
     if (!content.trim()) e.content = btbd ? 'Nhập nguyên nhân' : 'Nhập nội dung công việc';
-    if (!causeAction.trim()) e.causeAction = btbd ? 'Nhập biện pháp khắc phục' : 'Nhập nguyên nhân và biện pháp';
+    if (split) {
+      if (!cai && !cause.trim()) e.cause = 'Nhập nguyên nhân';
+      if (!cai && !measure.trim()) e.measure = 'Nhập biện pháp thực hiện';
+    } else if (!causeAction.trim()) e.causeAction = btbd ? 'Nhập biện pháp khắc phục' : 'Nhập nguyên nhân và biện pháp';
     return e;
-  }, [group, taskType, startedAt, endedAt, warehouse, content, causeAction, btbd, votingCode, machine, staff]);
-  const valid = Object.keys(errs).length === 0 && !stockErr;
+  }, [group, taskType, startedAt, endedAt, warehouse, content, causeAction, cause, measure, split, cai, btbd, votingCode, machine, staff]);
+  const valid = Object.keys(errs).length === 0 && !stockErr && !startBad && !endBad;
   const fe = (k: string) => (touched[k] && errs[k] ? <span className="field-err">{errs[k]}</span> : null);
   const touch = (k: string) => () => setTouched((t) => ({ ...t, [k]: true }));
 
@@ -102,13 +113,16 @@ export default function WorkForm({ report, onClose, onSaved }: Props) {
       started_at: fromLocalInput(startedAt),
       ended_at: endedAt ? fromLocalInput(endedAt) : null,
       warehouse,
-      asset_code: assetCode.trim() || null,
-      error_code: btbd ? null : errorCode.trim() || null,
+      asset_code: cai ? null : assetCode.trim() || null,
+      error_code: btbd || cai ? null : errorCode.trim() || null,
       voting_code: btbd ? votingCode.trim() : null,
       machine: btbd ? machine.trim() : null,
       staff_name: btbd ? staff.trim() : null,
       content: content.trim(),
-      cause_action: causeAction.trim(),
+      cause_action: split ? '' : causeAction.trim(),
+      cause: split ? cause.trim() || null : null,
+      measure: split ? measure.trim() || null : null,
+      remedy: split ? remedy.trim() || null : null,
       media,
     };
     const res = editing
@@ -146,14 +160,12 @@ export default function WorkForm({ report, onClose, onSaved }: Props) {
           </div>
         </div>
 
-        {group && <div className="field">{group === 'su_co' ? 'Loại sự cố' : 'Loại công việc'} *
-          <div className="pick" role="radiogroup">
-            {TASK_TYPES.filter((t) => t.group === group).map((t) => (
-              <button type="button" key={t.value} role="radio" aria-checked={taskType === t.value} className={'seg-btn ' + (taskType === t.value ? 'on warn' : '')}
-                onClick={() => setTaskType(t.value)}>{t.label}</button>
-            ))}
-          </div>
-        </div>}
+        {group && <label className="field">{group === 'su_co' ? 'Loại sự cố' : 'Loại công việc'} *
+          <select className="input" value={taskType} onChange={(e) => setTaskType(e.target.value)}>
+            <option value="">— Chọn —</option>
+            {TASK_TYPES.filter((t) => t.group === group).map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+          </select>
+        </label>}
 
         {taskType && <>
         <label className="field">Kho *
@@ -171,10 +183,10 @@ export default function WorkForm({ report, onClose, onSaved }: Props) {
           </label>
         )}
 
-        <label className="field">{btbd ? 'Equipment code / Mã số thiết bị' : 'Mã số MMTB'}
+        {!cai && <label className="field">{btbd ? 'Equipment code / Mã số thiết bị' : 'Mã số MMTB'}
           <input className="input" list="dl-machine" placeholder="Gõ hoặc chọn" value={assetCode} maxLength={MAX.code} onChange={(e) => onAsset(e.target.value)} />
           <datalist id="dl-machine">{catalog.filter((c) => c.kind === 'machine').map((c) => <option key={c.code} value={c.code}>{c.name} · {c.grp}</option>)}</datalist>
-        </label>
+        </label>}
 
         {btbd ? <>
           <label className="field">Machine / Máy móc thiết bị *
@@ -186,27 +198,43 @@ export default function WorkForm({ report, onClose, onSaved }: Props) {
             <datalist id="dl-staff">{staffOpts.map((n) => <option key={n} value={n} />)}</datalist>
             {fe('staff')}
           </label>
-        </> : (
+        </> : cai ? null : (
           <label className="field">Mã lỗi
             <input className="input" list="dl-error" placeholder="Gõ hoặc chọn" value={errorCode} maxLength={MAX.code} onChange={(e) => setErrorCode(e.target.value.toUpperCase())} />
             <datalist id="dl-error">{catalog.filter((c) => c.kind === 'error').map((c) => <option key={c.code} value={c.code}>{c.grp}</option>)}</datalist>
           </label>
         )}
 
-        <label className="field">{btbd ? 'Cause / Nguyên nhân' : 'Nội dung công việc'} *
+        <label className="field">{btbd ? 'Cause / Nguyên nhân' : cai ? 'Nội dung' : group === 'su_co' ? 'Nội dung sự cố' : 'Nội dung công việc'} *
           <textarea className="input" rows={3} value={content} maxLength={MAX.text} onChange={(e) => setContent(e.target.value)} onBlur={touch('content')} />
           <span className="counter">{content.length}/{MAX.text}</span>
           {fe('content')}
         </label>
 
-        <label className="field">{btbd ? 'Remedies / Biện pháp khắc phục' : 'Nguyên nhân và biện pháp thực hiện'} *
-          <textarea className="input" rows={3} value={causeAction} maxLength={MAX.text} onChange={(e) => setCauseAction(e.target.value)} onBlur={touch('causeAction')} />
-          <span className="counter">{causeAction.length}/{MAX.text}</span>
-          {fe('causeAction')}
-        </label>
+        {split ? <>
+          {legacy && <div className="field">Nguyên nhân và biện pháp (nhập trước đây)<div className="pre small muted">{legacy}</div></div>}
+          {([
+            ['cause', 'Nguyên nhân', cause, setCause, !cai],
+            ['measure', 'Biện pháp thực hiện', measure, setMeasure, !cai],
+            ['remedy', 'Biện pháp khắc phục', remedy, setRemedy, false],
+          ] as const).map(([k, l, v, set, req]) => (
+            <label className="field" key={k}>{l}{req ? ' *' : ''}
+              <textarea className="input" rows={3} value={v} maxLength={MAX.text} onChange={(e) => set(e.target.value)} onBlur={touch(k)} />
+              <span className="counter">{v.length}/{MAX.text}</span>
+              {!req && <span className="small muted">Không bắt buộc.</span>}
+              {fe(k)}
+            </label>
+          ))}
+        </> : (
+          <label className="field">{btbd ? 'Remedies / Biện pháp khắc phục' : 'Nguyên nhân và biện pháp thực hiện'} *
+            <textarea className="input" rows={3} value={causeAction} maxLength={MAX.text} onChange={(e) => setCauseAction(e.target.value)} onBlur={touch('causeAction')} />
+            <span className="counter">{causeAction.length}/{MAX.text}</span>
+            {fe('causeAction')}
+          </label>
+        )}
 
         <label className="field">Thời gian bắt đầu *
-          <DateTimeQuick value={startedAt} onChange={setStartedAt} onBlur={touch('startedAt')} max={endedAt || undefined}
+          <DateTimeQuick value={startedAt} onChange={setStartedAt} onBlur={touch('startedAt')} onInvalid={setStartBad} noFuture
             quick={[
               { label: 'Bây giờ', value: nowLocal },
               { label: '30 phút trước', value: () => minusMin(30, endedAt || undefined) },
@@ -218,7 +246,7 @@ export default function WorkForm({ report, onClose, onSaved }: Props) {
         </label>
 
         <label className="field">Thời gian kết thúc{btbd ? ' *' : ''}
-          <DateTimeQuick value={endedAt} onChange={setEndedAt} onBlur={touch('endedAt')} min={startedAt} clearable={!btbd}
+          <DateTimeQuick value={endedAt} onChange={setEndedAt} onBlur={touch('endedAt')} onInvalid={setEndBad} noFuture clearable={!btbd}
             quick={[{ label: 'Bây giờ', value: nowLocal }]} />
           {endedAt && startedAt && endedAt >= startedAt ? <span className="small muted">Thời gian thực hiện: {dur(startedAt, endedAt)} → báo cáo <b>Hoàn tất</b>.</span>
             : !btbd && <span className="small muted">Không bắt buộc. Điền thì báo cáo tự Hoàn tất.</span>}

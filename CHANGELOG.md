@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## 0.10.0 – 15/12/2026
+- Ô ngày giờ gõ tay `dd/mm/yyyy hh:mm` (tự chèn / và :), thay bộ cuộn của điện thoại. Kiểm tra ngày thật (tháng 2, năm nhuận), giờ 00–23, phút 00–59, năm 2020–2100, không cho chọn thời điểm trong tương lai (báo cáo, xuất nhập kho).
+- Báo cáo sự cố: tách Nguyên nhân và Biện pháp thực hiện thành 2 ô riêng (bắt buộc), thêm ô Biện pháp khắc phục (không bắt buộc). Báo cáo cũ giữ nguyên nội dung gộp (migration-012).
+- Chọn loại sự cố / loại công việc bằng danh sách thả xuống.
+- Báo cáo công việc: thêm **Báo cáo cải tiến** (Kho, Nội dung bắt buộc; Nguyên nhân, Biện pháp thực hiện, Biện pháp khắc phục không bắt buộc).
+
 ## 0.9.0 – 15/12/2026
 - Tạm bỏ allow list và giới hạn @ghn.vn: đăng nhập bằng email bất kỳ là dùng được app (migration-011).
 

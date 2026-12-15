@@ -54,7 +54,7 @@ export default function MoveForm({ kind, onClose, onSaved }: { kind: 'in' | 'out
           <input className="input" value={person} maxLength={100} onChange={(e) => setPerson(e.target.value)} />
         </label>
         <label className="field">Ngày giờ *
-          <DateTimeQuick value={movedAt} onChange={setMovedAt} max={nowLocal()} quick={[{ label: 'Bây giờ', value: nowLocal }]} />
+          <DateTimeQuick value={movedAt} onChange={setMovedAt} noFuture quick={[{ label: 'Bây giờ', value: nowLocal }]} />
         </label>
         <label className="field">Ghi chú
           <textarea className="input" rows={2} value={note} maxLength={1000} onChange={(e) => setNote(e.target.value)} />

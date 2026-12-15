@@ -9,7 +9,7 @@ import TableTools, { type XlsxCol } from '../../components/TableTools';
 import EmptyState, { NoAccess } from '../../components/EmptyState';
 import Msg, { useMsg } from '../../components/Msg';
 import { useDialog } from '../../components/Dialog';
-import { BTBD_TYPE, REPORT_GROUPS, STATUS, TASK_TYPES, WAREHOUSES, label, type WorkReport } from './constants';
+import { BTBD_TYPE, REPORT_GROUPS, hasSplitFields, STATUS, TASK_TYPES, WAREHOUSES, label, type WorkReport } from './constants';
 import { syncToSheet } from './sync';
 import WorkForm from './WorkForm';
 import MediaGrid from './MediaGrid';
@@ -38,7 +38,7 @@ function buildQuery(f: Filters, count: boolean) {
     if (m) q = q.eq('code', Number(m[1]));
     else {
       const v = s.replace(/[,()%*\\]/g, ' ');
-      q = q.or(`content.ilike.%${v}%,voting_code.ilike.%${v}%,machine.ilike.%${v}%,staff_name.ilike.%${v}%,asset_code.ilike.%${v}%,error_code.ilike.%${v}%,cause_action.ilike.%${v}%`);
+      q = q.or(`content.ilike.%${v}%,voting_code.ilike.%${v}%,machine.ilike.%${v}%,staff_name.ilike.%${v}%,asset_code.ilike.%${v}%,error_code.ilike.%${v}%,cause_action.ilike.%${v}%,cause.ilike.%${v}%,measure.ilike.%${v}%,remedy.ilike.%${v}%`);
     }
   }
   return q;
@@ -57,7 +57,10 @@ const XLSX: XlsxCol<Row>[] = [
   { header: 'Mã MMTB', value: (r) => r.asset_code, width: 14 },
   { header: 'Mã lỗi', value: (r) => r.error_code, width: 12 },
   { header: 'Nội dung / Nguyên nhân', value: (r) => r.content, width: 50 },
-  { header: 'Nguyên nhân & biện pháp', value: (r) => r.cause_action, width: 50 },
+  { header: 'Nguyên nhân & biện pháp (báo cáo cũ)', value: (r) => r.cause_action, width: 50 },
+  { header: 'Nguyên nhân', value: (r) => r.cause, width: 50 },
+  { header: 'Biện pháp thực hiện', value: (r) => r.measure, width: 50 },
+  { header: 'Biện pháp khắc phục', value: (r) => r.remedy, width: 50 },
   { header: 'Người tạo', value: (r) => who(r.creator), width: 22 },
   { header: 'Hoàn tất lúc', value: (r) => (r.completed_at ? fmtDT(r.completed_at) : null), width: 17 },
   { header: 'Người hoàn tất', value: (r) => (r.completer ? who(r.completer) : null), width: 22 },
@@ -207,8 +210,15 @@ export default function WorkReportPage() {
                       </tr>
                       {open && (
                         <tr className="detail"><td colSpan={8}>
-                          <b>{r.task_type === BTBD_TYPE ? 'Biện pháp khắc phục:' : 'Nguyên nhân & biện pháp:'}</b>
-                          <div className="pre">{r.cause_action}</div>
+                          {hasSplitFields(r.task_type) && (r.cause || r.measure || r.remedy) ? (
+                            ([['Nguyên nhân', r.cause], ['Biện pháp thực hiện', r.measure], ['Biện pháp khắc phục', r.remedy]] as const)
+                              .filter(([, v]) => v).map(([l, v]) => <div key={l}><b>{l}:</b><div className="pre">{v}</div></div>)
+                          ) : (
+                            <>
+                              <b>{r.task_type === BTBD_TYPE ? 'Biện pháp khắc phục:' : 'Nguyên nhân & biện pháp:'}</b>
+                              <div className="pre">{r.cause_action}</div>
+                            </>
+                          )}
                           <MediaGrid items={r.media} />
                         </td></tr>
                       )}
