@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 0.11.1 – 16/12/2026
+- GTalk: Supabase/Vercel không kết nối được mbff.ghn.vn nên chuyển sang máy Mac gửi (`scripts/gtalk_digest.py` + launchd, migration-014). Bỏ lịch gửi trong DB.
+
 ## 0.11.0 – 16/12/2026
 - GTalk: gửi tổng hợp Báo cáo công việc theo ca, 20:00 (ca 1) và 08:00 (ca 2), tính theo giờ tạo (migration-013, pg_cron). Cần cấu hình token và channel trên Supabase.
 
