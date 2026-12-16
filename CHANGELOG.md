@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 0.11.3 – 16/12/2026
+- GTalk: mẫu tin mới, chia theo kho, mỗi báo cáo ghi nội dung, người thực hiện, thời gian (migration-015).
+
 ## 0.11.2 – 16/12/2026
 - GTalk: gửi bằng OA riêng của nhóm "Báo cao BTBD - Kho" (`~/.btbd/oa.json` trên máy gửi, không nằm trong repo).
 
