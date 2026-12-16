@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 0.11.2 – 16/12/2026
+- GTalk: gửi bằng OA riêng của nhóm "Báo cao BTBD - Kho" (`~/.btbd/oa.json` trên máy gửi, không nằm trong repo).
+
 ## 0.11.1 – 16/12/2026
 - GTalk: Supabase/Vercel không kết nối được mbff.ghn.vn nên chuyển sang máy Mac gửi (`scripts/gtalk_digest.py` + launchd, migration-014). Bỏ lịch gửi trong DB.
 

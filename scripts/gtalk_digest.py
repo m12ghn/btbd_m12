@@ -3,17 +3,19 @@
 
 Ca 1 gửi từ 20:00 (báo cáo tạo 08:00-20:00), ca 2 gửi từ 08:00 (20:00 hôm trước - 08:00).
 launchd gọi định kỳ; mỗi ca chỉ gửi 1 lần (ghi ở ~/.btbd/gtalk-state.json), lỗi thì lần sau thử lại.
-Cấu hình: ~/.btbd/gtalk-digest.json (supabaseUrl, anonKey, pullKey, channelId). Token GTalk do gtalk.py tự đọc.
+Cấu hình: ~/.btbd/gtalk-digest.json (supabaseUrl, anonKey, pullKey, channelId). Token GTalk do gtalk.py tự đọc,
+hoặc lấy từ ~/.btbd/oa.json nếu kênh thuộc OA khác.
   --dry-run      chỉ in bản tin     --test  gửi ngay ca 1 hôm nay, không ghi trạng thái
   --mark-sent    đánh dấu ca gần nhất đã gửi (dùng khi mới cài)
 """
-import json, os, subprocess, sys, urllib.request
+import json, os, sys, urllib.request
 from datetime import datetime, timedelta, timezone
 
 HOME = os.path.expanduser("~")
 CFG = f"{HOME}/.btbd/gtalk-digest.json"
 STATE = f"{HOME}/.btbd/gtalk-state.json"
 GTALK = f"{HOME}/.openclaw/workspace/hr/gtalk.py"
+OA = f"{HOME}/.btbd/oa.json"
 VN = timezone(timedelta(hours=7))
 
 
@@ -36,6 +38,16 @@ def digest(cfg, day, shift):
     return json.load(urllib.request.urlopen(req, timeout=30))
 
 
+def sender():
+    """Dùng gtalk.py có sẵn; nếu có ~/.btbd/oa.json (username, password) thì gửi bằng OA đó."""
+    sys.path.insert(0, os.path.dirname(GTALK))
+    import gtalk
+    if os.path.exists(OA):
+        base, oa = gtalk._cfg, json.load(open(OA))
+        gtalk._cfg = lambda: {**base(), **oa}
+    return gtalk
+
+
 def main():
     now = datetime.now(VN)
     day, shift = latest_shift(now)
@@ -53,11 +65,10 @@ def main():
     if "--dry-run" in sys.argv:
         print(text)
         return
-    r = subprocess.run([sys.executable, GTALK, "send-text", cfg["channelId"], text],
-                       capture_output=True, text=True, timeout=90)
-    if r.returncode != 0:
-        # chỉ lấy dòng cuối (thông báo lỗi), không in lệnh hay token
-        sys.exit(f"{now:%F %T} gửi ca {shift} lỗi: {((r.stdout + r.stderr).strip().splitlines() or ['?'])[-1][:300]}")
+    try:
+        sender().send_text(cfg["channelId"], text)
+    except Exception as e:  # thông báo lỗi của API, không chứa token
+        sys.exit(f"{now:%F %T} gửi ca {shift} lỗi: {str(e)[:300]}")
     if not test:
         json.dump({"sent": tag}, open(STATE, "w"))
     print(f"{now:%F %T} đã gửi ca {shift} ngày {day}")
