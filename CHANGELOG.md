@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 0.11.0 – 16/12/2026
+- GTalk: gửi tổng hợp Báo cáo công việc theo ca, 20:00 (ca 1) và 08:00 (ca 2), tính theo giờ tạo (migration-013, pg_cron). Cần cấu hình token và channel trên Supabase.
+
 ## 0.10.0 – 15/12/2026
 - Ô ngày giờ gõ tay `dd/mm/yyyy hh:mm` (tự chèn / và :), thay bộ cuộn của điện thoại. Kiểm tra ngày thật (tháng 2, năm nhuận), giờ 00–23, phút 00–59, năm 2020–2100, không cho chọn thời điểm trong tương lai (báo cáo, xuất nhập kho).
 - Báo cáo sự cố: tách Nguyên nhân và Biện pháp thực hiện thành 2 ô riêng (bắt buộc), thêm ô Biện pháp khắc phục (không bắt buộc). Báo cáo cũ giữ nguyên nội dung gộp (migration-012).
