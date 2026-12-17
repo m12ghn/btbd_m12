@@ -108,7 +108,7 @@ export default async function handler(req, res) {
     // Phiếu hiện có trong app
     const app = [];
     for (let off = 0; ; off += 1000) {
-      const r = await fetch(`${url}/rest/v1/work_reports?select=id,code,task_type,started_at,ended_at,warehouse,content,cause_action,cause,measure,asset_code,error_code,staff_name,status,source,creator:profiles!work_reports_created_by_fkey(full_name)&order=code.asc&limit=1000&offset=${off}`, { headers: dbh });
+      const r = await fetch(`${url}/rest/v1/work_reports?select=id,code,task_type,started_at,ended_at,warehouse,content,cause_action,cause,measure,asset_code,error_code,voting_code,staff_name,status,source,creator:profiles!work_reports_created_by_fkey(full_name)&order=code.asc&limit=1000&offset=${off}`, { headers: dbh });
       if (!r.ok) return res.status(r.status === 401 ? 401 : 502).json({ ok: false, error: 'không đọc được phiếu trong app' });
       const part = await r.json();
       app.push(...part);
@@ -151,7 +151,7 @@ export default async function handler(req, res) {
         body: JSON.stringify({ valueInputOption: 'RAW', data: links.map((l) => ({ range: `${TAB}!P${l.rowNo}:Q${l.rowNo}`, values: [[cvCode(l.code), l.id]] })) }),
       });
     };
-    const writeHead = () => g(`${vals}/${encodeURIComponent(`${TAB}!P${HEAD_ROW}:Q${HEAD_ROW}`)}?valueInputOption=RAW`, { method: 'PUT', body: JSON.stringify({ values: [['Mã phiếu (app)', 'ID (app)']] }) });
+    const writeHead = () => g(`${vals}/${encodeURIComponent(`${TAB}!P${HEAD_ROW}:R${HEAD_ROW}`)}?valueInputOption=RAW`, { method: 'PUT', body: JSON.stringify({ values: [['Mã phiếu (app)', 'ID (app)', 'Mã nghiệm thu (Mã số phiếu)']] }) });
 
     if (mode === 'import') {
       await writeHead();
@@ -201,7 +201,7 @@ export default async function handler(req, res) {
           : a.cause_action || '';
         rowsAB.push([lastStt + 1 + i, a.content, cause, TEXT_BY_TYPE[a.task_type]]);
         rowsCJ.push([a.asset_code || '', a.error_code || '', ca, s.d, s.f, e ? e.f : '']);
-        rowsLQ.push([a.status === 'done' ? 'Hoàn Thành' : 'Tiếp Tục', 'Freetime', a.staff_name || a.creator?.full_name || '', '', cvCode(a.code), a.id]);
+        rowsLQ.push([a.status === 'done' ? 'Hoàn Thành' : 'Tiếp Tục', 'Freetime', a.staff_name || a.creator?.full_name || '', '', cvCode(a.code), a.id, a.voting_code || '']);
       });
       const r0 = first; const r1 = first + batch.length - 1;
       await g(`${vals}:batchUpdate`, {
@@ -209,7 +209,7 @@ export default async function handler(req, res) {
         body: JSON.stringify({ valueInputOption: 'RAW', data: [
           { range: `${TAB}!A${r0}:D${r1}`, values: rowsAB },
           { range: `${TAB}!E${r0}:J${r1}`, values: rowsCJ },
-          { range: `${TAB}!L${r0}:Q${r1}`, values: rowsLQ },
+          { range: `${TAB}!L${r0}:R${r1}`, values: rowsLQ },
         ] }),
       });
       return res.json({ ok: true, pushed: batch.length, linked: toLink.length, firstRow: r0, lastRow: r1, remaining: toPush.length - batch.length });

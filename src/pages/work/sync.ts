@@ -56,9 +56,7 @@ export async function syncToData(id: string): Promise<string | null> {
   }
 }
 
-/** Đẩy một báo cáo vào mọi sheet liên quan (DATA, và tab nghiệm thu nếu là phiếu BTBD). */
-export async function syncReport(id: string, btbd: boolean): Promise<string | null> {
-  const a = await syncToData(id);
-  const b = btbd ? await syncToSheet(id) : null;
-  return a || b;
+/** Đẩy một báo cáo vào tab DATA (đã gộp báo cáo + nghiệm thu: mã nghiệm thu nằm ở cột R). */
+export async function syncReport(id: string, _btbd?: boolean): Promise<string | null> {
+  return syncToData(id);
 }

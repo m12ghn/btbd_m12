@@ -221,12 +221,7 @@ export default function WorkReportPage() {
                           {r.task_type === BTBD_TYPE && (
                             <div className="small muted">
                               Phiếu {r.voting_code} · {r.machine} · {r.staff_name}{' · '}
-                              {r.sheet_synced_at ? <span className="tag ok">Đã lên sheet</span> : (
-                                <>
-                                  <span className="tag warn" title={r.sheet_error ?? undefined}>Chưa lên sheet</span>{' '}
-                                  <button className="link" disabled={busyId === r.id} onClick={() => resync(r)}>Đẩy lại</button>
-                                </>
-                              )}
+                              <button className="link" disabled={busyId === r.id} onClick={() => resync(r)}>Đẩy lại lên sheet</button>
                             </div>
                           )}
                           {(r.asset_code || r.error_code || r.media.length > 0) && (

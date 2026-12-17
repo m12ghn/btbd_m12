@@ -26,7 +26,7 @@ export default async function handler(req, res) {
   if (!auth.startsWith('Bearer ') || !/^[0-9a-f-]{36}$/i.test(String(id))) return res.status(400).json({ ok: false, error: 'yêu cầu không hợp lệ' });
 
   const dbh = { apikey: anon, Authorization: auth, 'Accept-Profile': 'btbd_m12' };
-  const sel = 'id,code,task_type,started_at,ended_at,warehouse,content,cause_action,cause,measure,asset_code,error_code,staff_name,status,creator:profiles!work_reports_created_by_fkey(full_name)';
+  const sel = 'id,code,task_type,started_at,ended_at,warehouse,content,cause_action,cause,measure,asset_code,error_code,voting_code,staff_name,status,creator:profiles!work_reports_created_by_fkey(full_name)';
   const r1 = await fetch(`${url}/rest/v1/work_reports?id=eq.${id}&select=${encodeURIComponent(sel)}`, { headers: dbh });
   const a = (r1.ok ? await r1.json() : [])[0];
   if (!a) return res.status(r1.status === 401 ? 401 : 404).json({ ok: false, error: 'không tìm thấy phiếu hoặc không có quyền' });
@@ -50,13 +50,15 @@ export default async function handler(req, res) {
     const cause = a.task_type.startsWith('su_co') && (a.cause || a.measure) ? `Nguyên nhân: ${a.cause || ''}\nBiện pháp: ${a.measure || ''}` : a.cause_action || '';
     const bd = [a.content, cause, TEXT_BY_TYPE[a.task_type]];
     const ej = [a.asset_code || '', a.error_code || '', ca, s.d, s.f, e ? e.f : ''];
-    const lq = [a.status === 'done' ? 'Hoàn Thành' : 'Tiếp Tục', 'Freetime', a.staff_name || a.creator?.full_name || '', '', `CV-${String(a.code).padStart(4, '0')}`, a.id];
+    const lq = [a.status === 'done' ? 'Hoàn Thành' : 'Tiếp Tục', 'Freetime', a.staff_name || a.creator?.full_name || '', '', `CV-${String(a.code).padStart(4, '0')}`, a.id, a.voting_code || ''];
 
+    const head = colA.findIndex((v) => /^stt/i.test(String(v ?? '').trim())) + 1;
+    if (head) await g(`${base}/values/${encodeURIComponent(`${TAB}!P${head}:R${head}`)}?valueInputOption=RAW`, { method: 'PUT', body: JSON.stringify({ values: [['Mã phiếu (app)', 'ID (app)', 'Mã nghiệm thu (Mã số phiếu)']] }) });
     const at = colQ.indexOf(a.id);
     if (at >= 1) { // cập nhật dòng cũ (giữ STT, Tổng phút)
       const n = at + 1;
       await g(`${base}/values:batchUpdate`, { method: 'POST', body: JSON.stringify({ valueInputOption: 'RAW', data: [
-        { range: `${TAB}!B${n}:D${n}`, values: [bd] }, { range: `${TAB}!E${n}:J${n}`, values: [ej] }, { range: `${TAB}!L${n}:Q${n}`, values: [lq] },
+        { range: `${TAB}!B${n}:D${n}`, values: [bd] }, { range: `${TAB}!E${n}:J${n}`, values: [ej] }, { range: `${TAB}!L${n}:R${n}`, values: [lq] },
       ] }) });
       return res.json({ ok: true, updated: n });
     }
@@ -73,7 +75,7 @@ export default async function handler(req, res) {
       destination: { sheetId: gid, startRowIndex: n - 1, endRowIndex: n, startColumnIndex: 0, endColumnIndex: 15 },
       pasteType: 'PASTE_NORMAL' } }] }) });
     await g(`${base}/values:batchUpdate`, { method: 'POST', body: JSON.stringify({ valueInputOption: 'RAW', data: [
-      { range: `${TAB}!A${n}:D${n}`, values: [[stt, ...bd]] }, { range: `${TAB}!E${n}:J${n}`, values: [ej] }, { range: `${TAB}!L${n}:Q${n}`, values: [lq] },
+      { range: `${TAB}!A${n}:D${n}`, values: [[stt, ...bd]] }, { range: `${TAB}!E${n}:J${n}`, values: [ej] }, { range: `${TAB}!L${n}:R${n}`, values: [lq] },
     ] }) });
     return res.json({ ok: true, appended: n });
   } catch (err) {

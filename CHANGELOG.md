@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 0.16.1 – 17/12/2026
+- Tab DATA có cột riêng **R = Mã nghiệm thu (Mã số phiếu)**; ngừng ghi tab `report` (đã gộp báo cáo + nghiệm thu). Bỏ nhãn 'Chưa lên sheet', thay bằng nút 'Đẩy lại lên sheet'.
+
 ## 0.16.0 – 17/12/2026
 - Báo cáo công việc tự đẩy vào tab DATA của Google Sheet khi tạo, sửa, hoàn tất (có dòng theo ID thì cập nhật, chưa có thì thêm cuối, giữ công thức Tổng phút). api/work-sync.js.
 
