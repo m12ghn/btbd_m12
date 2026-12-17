@@ -61,9 +61,9 @@ function parseRow(v, rowNo) {
   }
   return {
     row: {
-      sheet_row: rowNo, task_type: type, started_at: new Date(startMs).toISOString(), ended_at: endMs ? new Date(endMs).toISOString() : null,
+      sheet_row: rowNo, task_type: type, started_at: new Date(startMs).toISOString(), ended_at: endMs && endMs >= startMs ? new Date(endMs).toISOString() : null,
       content, cause_action: causeAct, cause, measure, asset_code: String(v[4] ?? '').trim(), error_code: String(v[5] ?? '').trim(),
-      staff_name: String(v[13] ?? '').trim(), status: /hoàn thành/i.test(String(v[11] ?? '')) ? 'done' : 'doing',
+      staff_name: String(v[13] ?? '').trim().slice(0, 100), status: /hoàn thành/i.test(String(v[11] ?? '')) ? 'done' : 'doing',
     },
     startMs,
   };
@@ -161,7 +161,7 @@ export default async function handler(req, res) {
       for (let i = 0; i < batch.length; i += 300) {
         const chunk = batch.slice(i, i + 300);
         const r = await fetch(`${url}/rest/v1/rpc/import_sheet_rows`, { method: 'POST', headers: dbh, body: JSON.stringify({ p_rows: chunk }) });
-        if (!r.ok) throw new Error(`nhập vào app lỗi ${r.status}: ${(await r.text()).slice(0, 200)}`);
+        if (!r.ok) throw new Error(`nhập vào app lỗi ${r.status}: ${(await r.json().then((j) => j.message || j.details, () => '')).slice(0, 300)}`);
         const out = await r.json();
         created += out.length;
         links.push(...out.map((o) => ({ rowNo: o.sheet_row, id: o.id, code: o.code })));
