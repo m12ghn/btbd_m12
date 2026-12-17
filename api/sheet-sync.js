@@ -6,7 +6,6 @@
 // Dùng token người dùng (RLS) để đọc/ghi Supabase; Google bằng service account.
 import { googleToken } from './_google.js';
 
-const HEAD_ROW = 9; // hàng tiêu đề của tab DATA (STT, Nội dung...)
 const TAB = 'DATA';
 const TYPE_BY_TEXT = [
   [/bảo dưỡng/i, 'bao_duong_dinh_ky'], [/phụ trợ|lắp mới/i, 'phu_tro_lap_moi'], [/trực ca/i, 'truc_ca'],
@@ -93,16 +92,18 @@ export default async function handler(req, res) {
     };
 
     if (mode === 'inspect') {
-      const n = Math.max(+req.body?.row || HEAD_ROW + 1, 1);
+      const n = Math.max(+req.body?.row || 10, 1);
       const f = await g(`${vals}/${encodeURIComponent(`${TAB}!A${n}:Q${n}`)}?valueRenderOption=FORMULA`);
       const meta = await g(`https://sheets.googleapis.com/v4/spreadsheets/${sheetId}?fields=sheets.properties(title,sheetId,gridProperties)`);
       return res.json({ ok: true, row: n, formulas: (f.values?.[0] || []).map((x) => (typeof x === 'string' ? x.slice(0, 160) : x)), sheets: meta.sheets.map((s) => s.properties) });
     }
 
     // Đọc DATA (giá trị thô: ngày/giờ là số)
-    const data = await g(`${vals}/${encodeURIComponent(`${TAB}!A${HEAD_ROW}:Q`)}?valueRenderOption=UNFORMATTED_VALUE`);
-    const sheetRows = data.values || [];
-    if (!/stt/i.test(String(sheetRows[0]?.[0] ?? ''))) throw new Error(`không thấy tiêu đề STT ở hàng ${HEAD_ROW} của tab ${TAB}`);
+    const data = await g(`${vals}/${encodeURIComponent(`${TAB}!A1:Q`)}?valueRenderOption=UNFORMATTED_VALUE`);
+    const all = data.values || [];
+    const HEAD_ROW = all.slice(0, 40).findIndex((v) => /^stt/i.test(String(v?.[0] ?? '').trim())) + 1; // hàng tiêu đề (STT, Nội dung...)
+    if (!HEAD_ROW) throw new Error(`không thấy hàng tiêu đề STT trong 40 hàng đầu của tab ${TAB}`);
+    const sheetRows = all.slice(HEAD_ROW - 1);
 
     // Phiếu hiện có trong app
     const app = [];

@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 0.13.1 – 17/12/2026
+- Báo cáo > Tổng hợp báo cáo: 3 nút Xem trước / Nhập từ sheet / Đẩy lên sheet cho đồng bộ DATA (tự dò hàng tiêu đề STT).
+
 ## 0.13.0 – 17/12/2026
 - Đồng bộ hai chiều với tab DATA của Google Sheet: nhập các dòng chỉ có trên sheet vào app (đánh dấu nguồn `sheet`, giữ nguyên ngày giờ gốc, không bắn GTalk), đẩy phiếu app chưa có trên sheet xuống cuối DATA (giữ công thức Tổng phút). Cột P/Q của DATA lưu mã phiếu và ID để liên kết; chạy lại không bị trùng.
 - migration-016: cột `source`, RPC `import_sheet_rows`; api/sheet-sync.js.
