@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## 0.13.0 – 17/12/2026
+- Đồng bộ hai chiều với tab DATA của Google Sheet: nhập các dòng chỉ có trên sheet vào app (đánh dấu nguồn `sheet`, giữ nguyên ngày giờ gốc, không bắn GTalk), đẩy phiếu app chưa có trên sheet xuống cuối DATA (giữ công thức Tổng phút). Cột P/Q của DATA lưu mã phiếu và ID để liên kết; chạy lại không bị trùng.
+- migration-016: cột `source`, RPC `import_sheet_rows`; api/sheet-sync.js.
+
 ## 0.12.0 – 17/12/2026
 - Báo cáo: nút **Tổng hợp báo cáo** nhúng Google Sheet "[M12] - BTBD BÁO CÁO CÔNG VIỆC" (bản sao đầy đủ của "2026 - HCM20 - Báo cáo công việc": 8 tab, công thức, ~3.100 dòng DATA).
 - Phiếu BTBD (nghiệm thu) ghi vào file Google Sheet mới; tự tạo tab `report` nếu chưa có.

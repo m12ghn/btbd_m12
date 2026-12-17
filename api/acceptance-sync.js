@@ -5,7 +5,7 @@
 //   GOOGLE_SA_JSON          = toàn bộ nội dung file khoá JSON của service account
 //   ACCEPTANCE_SHEET_ID     = ID Google Sheet "[M12] - BTBD NGHIỆM THU"
 //   ACCEPTANCE_SHEET_TAB    = tên tab (mặc định "report")
-import { createSign } from 'node:crypto';
+import { googleToken } from './_google.js';
 
 const HEADER = [
   'Timestamp', 'Mã phiếu (app)', 'Voting code/Mã số phiếu', 'Equipment code/Mã số thiết bị', 'Machine/Máy móc thiết bị',
@@ -13,27 +13,6 @@ const HEADER = [
   'Implementation day/Ngày thực hiện', 'Begin/Thời gian bắt đầu', 'Finish day/Ngày hoàn thành', 'End/Thời gian kết thúc',
   'Người nhập (email)', 'ID',
 ];
-
-const b64u = (x) => Buffer.from(x).toString('base64url');
-
-/** Lấy access token Google từ service account (JWT RS256, không cần thư viện). */
-async function googleToken(sa) {
-  const now = Math.floor(Date.now() / 1000);
-  const head = b64u(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
-  const claim = b64u(JSON.stringify({
-    iss: sa.client_email, scope: 'https://www.googleapis.com/auth/spreadsheets',
-    aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600,
-  }));
-  const sig = createSign('RSA-SHA256').update(`${head}.${claim}`).sign(sa.private_key, 'base64url');
-  const r = await fetch('https://oauth2.googleapis.com/token', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: `${head}.${claim}.${sig}` }),
-  });
-  const j = await r.json();
-  if (!j.access_token) throw new Error('service account không lấy được token Google');
-  return j.access_token;
-}
 
 /** Ghi dòng vào sheet; trùng ID (cột N) thì ghi đè dòng cũ. */
 async function writeRow(sheetId, tab, row) {
