@@ -43,7 +43,18 @@ async function writeRow(sheetId, tab, row) {
   const h = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
   const q = (a1) => encodeURIComponent(`'${tab}'!${a1}`);
 
-  const r0 = await fetch(`${api}/${q('A1:N')}?majorDimension=COLUMNS`, { headers: h });
+  let r0 = await fetch(`${api}/${q('A1:N')}?majorDimension=COLUMNS`, { headers: h });
+  if (r0.status === 400) {
+    // Chưa có tab (file mới sao chép từ báo cáo công việc): tự tạo tab rồi đọc lại
+    const why = (await r0.clone().json().catch(() => null))?.error?.message ?? '';
+    if (/Unable to parse range/i.test(why)) {
+      const ra = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${sheetId}:batchUpdate`, {
+        method: 'POST', headers: h, body: JSON.stringify({ requests: [{ addSheet: { properties: { title: tab } } }] }),
+      });
+      if (!ra.ok) throw new Error(`không tạo được tab "${tab}" (${ra.status})`);
+      r0 = await fetch(`${api}/${q('A1:N')}?majorDimension=COLUMNS`, { headers: h });
+    }
+  }
   if (r0.status === 403) {
     // 403 có nhiều nguyên nhân (chưa share, Sheets API chưa bật...): giữ lại lý do Google trả về
     const why = (await r0.json().catch(() => null))?.error?.message ?? '';

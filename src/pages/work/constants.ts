@@ -66,6 +66,12 @@ export type WorkReport = {
   updated_by: string | null;
 };
 
+/** Google Sheet tổng hợp Báo cáo công việc (tab Week = Bảng tổng hợp năm). ID không phải bí mật; quyền xem do Google quyết định. */
+export const SUMMARY_SHEET_ID = '1iSEjbjB_8xRmK4RVrXA5HB6VOh1GjTcX170rjL1ZU0Y';
+export const SUMMARY_SHEET_GID = '1584973047';
+export const SUMMARY_SHEET_URL = `https://docs.google.com/spreadsheets/d/${SUMMARY_SHEET_ID}/edit?gid=${SUMMARY_SHEET_GID}`;
+export const SUMMARY_SHEET_EMBED = `https://docs.google.com/spreadsheets/d/${SUMMARY_SHEET_ID}/edit?rm=minimal&gid=${SUMMARY_SHEET_GID}`;
+
 export const MAX_FILES = 10;
 export const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
 

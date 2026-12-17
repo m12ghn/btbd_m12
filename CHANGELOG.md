@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## 0.12.0 – 17/12/2026
+- Báo cáo: nút **Tổng hợp báo cáo** nhúng Google Sheet "[M12] - BTBD BÁO CÁO CÔNG VIỆC" (bản sao đầy đủ của "2026 - HCM20 - Báo cáo công việc": 8 tab, công thức, ~3.100 dòng DATA).
+- Phiếu BTBD (nghiệm thu) ghi vào file Google Sheet mới; tự tạo tab `report` nếu chưa có.
+
 ## 0.11.3 – 16/12/2026
 - GTalk: mẫu tin mới, chia theo kho, mỗi báo cáo ghi nội dung, người thực hiện, thời gian (migration-015).
 

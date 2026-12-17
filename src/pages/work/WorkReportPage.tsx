@@ -9,7 +9,7 @@ import TableTools, { type XlsxCol } from '../../components/TableTools';
 import EmptyState, { NoAccess } from '../../components/EmptyState';
 import Msg, { useMsg } from '../../components/Msg';
 import { useDialog } from '../../components/Dialog';
-import { BTBD_TYPE, REPORT_GROUPS, hasSplitFields, STATUS, TASK_TYPES, WAREHOUSES, label, type WorkReport } from './constants';
+import { BTBD_TYPE, REPORT_GROUPS, SUMMARY_SHEET_EMBED, SUMMARY_SHEET_URL, hasSplitFields, STATUS, TASK_TYPES, WAREHOUSES, label, type WorkReport } from './constants';
 import { syncToSheet } from './sync';
 import WorkForm from './WorkForm';
 import MediaGrid from './MediaGrid';
@@ -70,6 +70,7 @@ const XLSX: XlsxCol<Row>[] = [
 export default function WorkReportPage() {
   const { profile } = useAuth();
   const ask = useDialog();
+  const [showSheet, setShowSheet] = useState(false);
   const [filters, applyFilters] = useUrlFilters(DEFAULTS);
   const [rows, setRows] = useState<Row[]>([]);
   const [total, setTotal] = useState(0);
@@ -133,7 +134,20 @@ export default function WorkReportPage() {
   return (
     <div>
       <PageHead eyebrow="BTBD Kho · Báo cáo" title="Báo cáo" sub={sub}
-        actions={canAccess(profile, 'work.create') && <button className="btn primary" onClick={() => setForm({})}>+ Tạo báo cáo</button>} />
+        actions={<>
+          <button className="btn" aria-expanded={showSheet} onClick={() => setShowSheet((v) => !v)}>📊 Tổng hợp báo cáo</button>
+          {canAccess(profile, 'work.create') && <button className="btn primary" onClick={() => setForm({})}>+ Tạo báo cáo</button>}
+        </>} />
+      {showSheet && (
+        <div className="card sheet-embed">
+          <div className="sheet-embed-head">
+            <b>Tổng hợp báo cáo (Google Sheets)</b>
+            <a className="btn" href={SUMMARY_SHEET_URL} target="_blank" rel="noopener noreferrer">Mở trong Google Sheets ↗</a>
+          </div>
+          <iframe title="Tổng hợp báo cáo" src={SUMMARY_SHEET_EMBED} loading="lazy" />
+          <span className="small muted">Cần đăng nhập Google tài khoản đã được chia sẻ file. Không hiện thì bấm "Mở trong Google Sheets".</span>
+        </div>
+      )}
 
       <div className="stickytop">
         <FilterBar value={filters} defaults={DEFAULTS} onApply={applyFilters}

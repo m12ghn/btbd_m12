@@ -202,3 +202,8 @@ b.me { color: var(--orange); }
   .vt-wrap.fill .tbl td { padding:6px 10px; }
 }
 .vt-wrap.fill .icon-btn { min-width:34px; min-height:30px; }
+
+/* Nhúng Google Sheet tổng hợp báo cáo */
+.sheet-embed { margin: 8px 0 12px; padding: 10px; display: grid; gap: 8px; }
+.sheet-embed-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sheet-embed iframe { width: 100%; height: 70vh; min-height: 420px; border: 1px solid var(--line, #ddd); border-radius: 8px; background: #fff; }
