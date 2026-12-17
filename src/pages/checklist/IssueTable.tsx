@@ -1,4 +1,5 @@
 import { Fragment, useState } from 'react';
+import { syncIssue, syncWarn } from './sync';
 import { supabase } from '../../lib/supabase';
 import { code, fmtDT, fmtT } from '../../lib/fmt';
 import { useDialog } from '../../components/Dialog';
@@ -30,8 +31,9 @@ export default function IssueTable({ kind, rows, members, meId, canEdit, onEdit,
     if (ok === false) return;
     setBusyId(r.id);
     const { error } = await supabase.from('shift_issues').update({ status: 'done' }).eq('id', r.id);
+    const warn = error ? '' : syncWarn(await syncIssue(r.id));
     setBusyId(null);
-    onChanged(error ? { ok: false, t: `Hoàn tất ${c} lỗi: ${error.message}` } : { ok: true, t: `Đã hoàn tất ${c}` });
+    onChanged(error ? { ok: false, t: `Hoàn tất ${c} lỗi: ${error.message}` } : { ok: true, t: `Đã hoàn tất ${c}` + warn });
   };
 
   return (

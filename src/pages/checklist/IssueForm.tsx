@@ -6,6 +6,7 @@ import DateTimeQuick, { minusMin, nowLocal } from '../../components/DateTimeQuic
 import MediaPicker from '../work/MediaPicker';
 import type { MediaItem } from '../work/constants';
 import MemberPicker from './MemberPicker';
+import { syncIssue, syncWarn } from './sync';
 import { PRIORITY, issueCode, namesOf, type Issue, type Kind, type Member } from './constants';
 
 type Machine = { code: string; name: string | null; grp: string | null };
@@ -64,13 +65,14 @@ export default function IssueForm({ kind, issue, members, onClose, onSaved }: Pr
       media,
     } : { kind, asset_code: assetCode.trim() || null, machine: machine.trim() || null, description: description.trim(), media };
     const res = editing
-      ? await supabase.from('shift_issues').update(row).eq('id', issue!.id).select('code').single()
-      : await supabase.from('shift_issues').insert(row).select('code').single();
+      ? await supabase.from('shift_issues').update(row).eq('id', issue!.id).select('id,code').single()
+      : await supabase.from('shift_issues').insert(row).select('id,code').single();
     setSaving(false);
     if (res.error) return setMsg({ ok: false, t: 'Lưu lỗi: ' + res.error.message });
+    const warn = syncWarn(await syncIssue(res.data.id));
     const c = code(issueCode(kind), res.data.code);
     const names = task && assignees.length ? ` và giao cho ${namesOf(assignees, members).join(', ')}` : '';
-    onSaved(editing ? `Đã lưu ${c}` : `Đã ghi nhận ${c}${names}`);
+    onSaved((editing ? `Đã lưu ${c}` : `Đã ghi nhận ${c}${names}`) + warn);
   };
 
   return (

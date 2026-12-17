@@ -2,15 +2,20 @@ import { NavLink, Outlet } from 'react-router-dom';
 import { TABS } from './tabs';
 import { useAuth } from '../auth/AuthProvider';
 import { canAccess } from '../lib/perm';
+import { useTheme } from '../lib/theme';
 
 export default function AppLayout() {
   const { profile, session, signOut } = useAuth();
+  const { theme, toggle } = useTheme();
+  const night = theme === 'dark';
   return (
     <div className="app">
       <header className="topbar">
         <strong>BTBD Kho M12</strong>
         <span className="ver small muted">v{__APP_VERSION__}</span>
         <span className="muted small topbar-user">{profile?.full_name || session?.user.email}</span>
+        <button className="icon-btn theme-btn" onClick={toggle} aria-label={night ? 'Chuyển sang giao diện ngày' : 'Chuyển sang giao diện đêm'}
+          title={night ? 'Đang ở chế độ đêm — bấm để chuyển sang ngày' : 'Đang ở chế độ ngày — bấm để chuyển sang đêm'}>{night ? '☀️' : '🌙'}</button>
         <button className="link" onClick={signOut}>Đăng xuất</button>
       </header>
       <nav className="tabs tabs-pill">

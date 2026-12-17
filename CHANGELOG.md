@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## 0.15.0 – 17/12/2026
+- Nút **ngày/đêm** (☀️/🌙) ở thanh trên: mặc định theo thiết bị, bấm là đặt cố định và nhớ trên máy.
+- Checklist ca: ticket **Sự vụ** ghi vào tab `log_su_vu`, **Công việc** ghi vào `log_cong_viec` của sheet BÁO CÁO CÔNG VIỆC (khi tạo, sửa, hoàn tất; ghi đè đúng dòng theo ID). Có link hình/video, nhiều hình thì chung một ô, mỗi link một dòng. Nút '📊 Ghi lại lên Google Sheet' ghi lại ticket cũ.
+- Link hình dạng `/m?p=…`: phải đăng nhập BTBD mới mở được, không công khai.
+
 ## 0.14.0 – 17/12/2026
 - Đăng nhập: cho phép mọi tài khoản @gmail.com; email khác chỉ khi có trong danh sách cho phép (migration-017). Sửa lỗi 'chưa có trong danh sách' khi đăng nhập Gmail.
 - Đổi tông màu sang xanh ngọc (bảng màu mới, có giao diện sáng/tối theo thiết bị).

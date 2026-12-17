@@ -7,6 +7,7 @@ import Placeholder from './pages/Placeholder';
 import InventoryPage from './pages/inventory/InventoryPage';
 import ChecklistPage from './pages/checklist/ChecklistPage';
 import WorkReportPage from './pages/work/WorkReportPage';
+import MediaRedirect from './pages/MediaRedirect';
 
 export default function App() {
   const { session, profile, loading, error, signOut } = useAuth();
@@ -22,6 +23,7 @@ export default function App() {
   );
   return (
     <Routes>
+      <Route path="/m" element={<MediaRedirect />} />
       <Route element={<AppLayout />}>
         <Route path="/ca-nhan" element={<ProfilePage />} />
         <Route path="/checklist" element={<ChecklistPage />} />

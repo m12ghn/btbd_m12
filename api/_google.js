@@ -22,3 +22,29 @@ export async function googleToken(sa) {
   return j.access_token;
 }
 
+
+/** Ghi 1 dòng vào tab (tự tạo tab + tiêu đề nếu chưa có); trùng ID ở cột idCol (0-based) thì ghi đè dòng cũ. */
+export async function upsertSheetRow({ token, sheetId, tab, header, row, idCol }) {
+  const h = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
+  const base = `https://sheets.googleapis.com/v4/spreadsheets/${sheetId}`;
+  const lastCol = String.fromCharCode(65 + header.length - 1);
+  const q = (a1) => encodeURIComponent(`'${tab}'!${a1}`);
+  const get = () => fetch(`${base}/values/${q(`A1:${lastCol}`)}?majorDimension=COLUMNS`, { headers: h });
+  let r0 = await get();
+  if (r0.status === 400) {
+    const ra = await fetch(`${base}:batchUpdate`, { method: 'POST', headers: h, body: JSON.stringify({ requests: [{ addSheet: { properties: { title: tab } } }] }) });
+    if (!ra.ok) throw new Error(`không tạo được tab "${tab}" (${ra.status})`);
+    r0 = await get();
+  }
+  if (!r0.ok) throw new Error(`Google Sheets lỗi ${r0.status}: chưa chia sẻ file cho service account hoặc chưa bật Sheets API`);
+  const cols = (await r0.json()).values || [];
+  if (!(cols[0] || []).length) {
+    const rh = await fetch(`${base}/values/${q(`A1:${lastCol}1`)}?valueInputOption=RAW`, { method: 'PUT', headers: h, body: JSON.stringify({ values: [header] }) });
+    if (!rh.ok) throw new Error(`ghi tiêu đề lỗi ${rh.status}`);
+  }
+  const at = (cols[idCol] || []).indexOf(row[idCol]);
+  const r1 = at >= 1
+    ? await fetch(`${base}/values/${q(`A${at + 1}:${lastCol}${at + 1}`)}?valueInputOption=RAW`, { method: 'PUT', headers: h, body: JSON.stringify({ values: [row] }) })
+    : await fetch(`${base}/values/${q(`A1:${lastCol}1`)}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`, { method: 'POST', headers: h, body: JSON.stringify({ values: [row] }) });
+  if (!r1.ok) throw new Error(`ghi dòng lỗi ${r1.status}`);
+}

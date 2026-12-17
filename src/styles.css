@@ -12,14 +12,23 @@
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: var(--text); background: var(--bg);
   color-scheme: light dark;
 }
+/* Sáng/tối: theo thiết bị; nút ở thanh trên đặt cố định bằng data-theme */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme]) {
     --bg:#0e1411; --surface:#161e1a; --border:#2a3731; --text:#e6eeea; --muted:#93a39b;
     --accent:#3ecfa5; --accent-soft:#173a30; --on-accent:#04231b;
     --good:#3fc48d; --warn:#e3a640; --bad:#f0665f;
     --zebra:#1f2a36; --tot:#2b4a3f; --row0:#1b2621; --cut:#52655d;
   }
 }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+    --bg:#0e1411; --surface:#161e1a; --border:#2a3731; --text:#e6eeea; --muted:#93a39b;
+    --accent:#3ecfa5; --accent-soft:#173a30; --on-accent:#04231b;
+    --good:#3fc48d; --warn:#e3a640; --bad:#f0665f;
+    --zebra:#1f2a36; --tot:#2b4a3f; --row0:#1b2621; --cut:#52655d;
+}
+:root[data-theme="light"] { color-scheme: light; }
 * { box-sizing: border-box; }
 body { margin: 0; }
 .center { display:grid; place-items:center; min-height:100vh; }
@@ -223,3 +232,5 @@ b.me { color: var(--orange); }
 .sheet-embed-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
 .sheet-embed iframe { width: 100%; height: 70vh; min-height: 420px; border: 1px solid var(--line, #ddd); border-radius: 8px; background: var(--surface); }
 .sheet-sync { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+.theme-btn { font-size:18px; }
