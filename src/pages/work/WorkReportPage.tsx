@@ -10,7 +10,7 @@ import EmptyState, { NoAccess } from '../../components/EmptyState';
 import Msg, { useMsg } from '../../components/Msg';
 import { useDialog } from '../../components/Dialog';
 import { BTBD_TYPE, REPORT_GROUPS, SUMMARY_SHEET_EMBED, SUMMARY_SHEET_URL, hasSplitFields, STATUS, TASK_TYPES, WAREHOUSES, label, type WorkReport } from './constants';
-import { syncToSheet } from './sync';
+import { sheetSync, syncToSheet } from './sync';
 import WorkForm from './WorkForm';
 import MediaGrid from './MediaGrid';
 
@@ -71,6 +71,21 @@ export default function WorkReportPage() {
   const { profile } = useAuth();
   const ask = useDialog();
   const [showSheet, setShowSheet] = useState(false);
+  const [sheetBusy, setSheetBusy] = useState(false);
+  const [sheetLog, setSheetLog] = useState('');
+  const runSheetSync = async (mode: 'plan' | 'import' | 'push') => {
+    setSheetBusy(true); setSheetLog('Đang chạy…');
+    let total = 0;
+    for (let i = 0; i < 12; i++) {
+      const r = await sheetSync(mode);
+      if (!r.ok) { setSheetLog(`Lỗi: ${r.error}`); break; }
+      if (mode === 'plan') { setSheetLog(JSON.stringify(r.plan)); break; }
+      total += (r.created ?? 0) + (r.pushed ?? 0);
+      setSheetLog(`${mode === 'import' ? 'Đã nhập' : 'Đã đẩy'} ${total} dòng${r.linked ? `, liên kết ${r.linked} dòng trùng` : ''}${r.remaining ? ` — còn ${r.remaining}…` : ' — xong.'}`);
+      if (!r.remaining) { void load(); break; }
+    }
+    setSheetBusy(false);
+  };
   const [filters, applyFilters] = useUrlFilters(DEFAULTS);
   const [rows, setRows] = useState<Row[]>([]);
   const [total, setTotal] = useState(0);
@@ -145,6 +160,14 @@ export default function WorkReportPage() {
             <a className="btn" href={SUMMARY_SHEET_URL} target="_blank" rel="noopener noreferrer">Mở trong Google Sheets ↗</a>
           </div>
           <iframe title="Tổng hợp báo cáo" src={SUMMARY_SHEET_EMBED} loading="lazy" />
+          {canAccess(profile, 'work.create') && (
+            <div className="sheet-sync">
+              <button className="btn" disabled={sheetBusy} onClick={() => runSheetSync('plan')}>Xem trước đồng bộ</button>
+              <button className="btn" disabled={sheetBusy} onClick={() => runSheetSync('import')}>Nhập dòng chỉ có trên sheet → app</button>
+              <button className="btn" disabled={sheetBusy} onClick={() => runSheetSync('push')}>Đẩy phiếu app chưa có → sheet</button>
+              {sheetLog && <span className="small" role="status">{sheetLog}</span>}
+            </div>
+          )}
           <span className="small muted">Cần đăng nhập Google tài khoản đã được chia sẻ file. Không hiện thì bấm "Mở trong Google Sheets".</span>
         </div>
       )}

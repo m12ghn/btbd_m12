@@ -17,3 +17,23 @@ export async function syncToSheet(id: string): Promise<string | null> {
     return 'mất kết nối mạng';
   }
 }
+
+export type SheetSyncResult = { ok: boolean; error?: string; plan?: Record<string, unknown>; created?: number; linked?: number; pushed?: number; remaining?: number };
+
+/** Đồng bộ hai chiều với tab DATA (api/sheet-sync). mode: plan = chỉ xem trước. */
+export async function sheetSync(mode: 'plan' | 'import' | 'push'): Promise<SheetSyncResult> {
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.access_token;
+  if (!token) return { ok: false, error: 'hết phiên đăng nhập' };
+  try {
+    const res = await fetch('/api/sheet-sync', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ mode, limit: 600 }),
+    });
+    const j = await res.json().catch(() => ({}));
+    return res.ok && j.ok ? j : { ok: false, error: j.error || `lỗi máy chủ (${res.status})` };
+  } catch {
+    return { ok: false, error: 'mất kết nối mạng' };
+  }
+}
