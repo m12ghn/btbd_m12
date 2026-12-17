@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## 0.14.0 – 17/12/2026
+- Đăng nhập: cho phép mọi tài khoản @gmail.com; email khác chỉ khi có trong danh sách cho phép (migration-017). Sửa lỗi 'chưa có trong danh sách' khi đăng nhập Gmail.
+- Đổi tông màu sang xanh ngọc (bảng màu mới, có giao diện sáng/tối theo thiết bị).
+
 ## 0.13.1 – 17/12/2026
 - Báo cáo > Tổng hợp báo cáo: 3 nút Xem trước / Nhập từ sheet / Đẩy lên sheet cho đồng bộ DATA (tự dò hàng tiêu đề STT).
 
