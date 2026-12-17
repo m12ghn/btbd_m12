@@ -5,7 +5,7 @@ import Msg, { type MsgState } from '../../components/Msg';
 import { useAuth } from '../../auth/AuthProvider';
 import DateTimeQuick, { minusMin, nowLocal } from '../../components/DateTimeQuick';
 import { BTBD_TYPE, CAI_TIEN_TYPE, MAX, REPORT_GROUPS, hasSplitFields, TASK_TYPES, WAREHOUSES, type MediaItem, type WorkReport } from './constants';
-import { syncToSheet } from './sync';
+import { syncReport } from './sync';
 import MoveLines from '../inventory/MoveLines';
 import { linesError, saveMoves } from '../inventory/lines';
 import type { Line } from '../inventory/types';
@@ -139,11 +139,11 @@ export default function WorkForm({ report, onClose, onSaved }: Props) {
       });
       if (!stockFail) done += `, xuất kho ${lines.length} vật tư`;
     }
-    const sync = btbd ? await syncToSheet(res.data.id) : null;
+    const sync = await syncReport(res.data.id, btbd);
     setSaving(false);
     if (stockFail) return onSaved(`${done} nhưng CHƯA xuất được kho: ${stockFail}. Vào tab Xuất nhập kho để xuất lại.`, false);
     if (sync) return onSaved(`${done} nhưng chưa lên Google Sheet: ${sync}. Bấm "Đẩy lại" ở dòng đó.`, false);
-    onSaved(btbd ? `${done} và ghi vào Google Sheet` : done, true);
+    onSaved(`${done} và ghi vào Google Sheet`, true);
   };
 
   return (

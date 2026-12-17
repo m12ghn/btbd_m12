@@ -10,7 +10,7 @@ import EmptyState, { NoAccess } from '../../components/EmptyState';
 import Msg, { useMsg } from '../../components/Msg';
 import { useDialog } from '../../components/Dialog';
 import { BTBD_TYPE, REPORT_GROUPS, SUMMARY_SHEET_EMBED, SUMMARY_SHEET_URL, hasSplitFields, STATUS, TASK_TYPES, WAREHOUSES, label, type WorkReport } from './constants';
-import { sheetSync, syncToSheet } from './sync';
+import { sheetSync, syncReport } from './sync';
 import WorkForm from './WorkForm';
 import MediaGrid from './MediaGrid';
 
@@ -126,7 +126,7 @@ export default function WorkReportPage() {
 
   const resync = async (r: Row) => {
     setBusyId(r.id);
-    const err = await syncToSheet(r.id);
+    const err = await syncReport(r.id, r.task_type === BTBD_TYPE);
     setBusyId(null);
     setMsg(err ? { ok: false, t: `${code('CV', r.code)} chưa lên sheet: ${err}` } : { ok: true, t: `Đã ghi ${code('CV', r.code)} vào Google Sheet` });
     load();
@@ -138,8 +138,9 @@ export default function WorkReportPage() {
     if (ok === false) return;
     setBusyId(r.id);
     const { error } = await supabase.from('work_reports').update({ status: 'done' }).eq('id', r.id);
+    const warn = error ? null : await syncReport(r.id, r.task_type === BTBD_TYPE);
     setBusyId(null);
-    setMsg(error ? { ok: false, t: `Hoàn tất ${c} lỗi: ${error.message}` } : { ok: true, t: `Đã hoàn tất ${c}` });
+    setMsg(error ? { ok: false, t: `Hoàn tất ${c} lỗi: ${error.message}` } : { ok: true, t: `Đã hoàn tất ${c}` + (warn ? ` — chưa ghi lên Google Sheet: ${warn}` : '') });
     load();
   };
 
