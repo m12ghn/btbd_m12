@@ -4,6 +4,7 @@ import { code, fmtD, fmtDT, ymdVN } from '../../lib/fmt';
 import { canAccess } from '../../lib/perm';
 import { useAuth } from '../../auth/AuthProvider';
 import PageHead from '../../components/PageHead';
+import { syncAllIssues } from './sync';
 import FilterBar, { useUrlFilters, type Filters } from '../../components/FilterBar';
 import TableTools, { type XlsxCol } from '../../components/TableTools';
 import EmptyState, { NoAccess } from '../../components/EmptyState';
@@ -78,6 +79,7 @@ export default function ChecklistPage() {
   const [loadErr, setLoadErr] = useState<string | null>(null);
   const [form, setForm] = useState<{ kind: Kind; issue?: IssueRow } | null>(null);
   const [msg, setMsg] = useMsg();
+  const [syncing, setSyncing] = useState(false);
   const meId = profile?.id;
 
   const load = useCallback(async () => {
@@ -118,6 +120,12 @@ export default function ChecklistPage() {
         actions={canEdit && <>
           <button className="btn primary" onClick={() => setForm({ kind: 'task' })}>+ Ghi nhận công việc</button>
           <button className="btn" onClick={() => setForm({ kind: 'incident' })}>+ Ghi nhận sự vụ</button>
+          <button className="btn" disabled={syncing} onClick={async () => {
+            setSyncing(true);
+            const r = await syncAllIssues();
+            setSyncing(false);
+            setMsg(r.fail ? { ok: false, t: `Ghi lên Google Sheet: ${r.ok} thành công, ${r.fail} lỗi (${r.first})` } : { ok: true, t: `Đã ghi ${r.ok} ticket lên Google Sheet` });
+          }}>{syncing ? 'Đang ghi…' : '📊 Ghi lại lên Google Sheet'}</button>
         </>} />
 
       <div className="seg subtabs" role="tablist">
