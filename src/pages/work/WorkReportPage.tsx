@@ -184,7 +184,7 @@ export default function WorkReportPage() {
               <button className="btn" disabled={sheetBusy} onClick={() => runSheetSync('plan')}>Xem trước đồng bộ</button>
               <button className="btn" disabled={sheetBusy} onClick={() => runSheetSync('import')}>Nhập dòng chỉ có trên sheet → app</button>
               <button className="btn" disabled={sheetBusy} onClick={() => runSheetSync('push')}>Đẩy phiếu app chưa có → sheet</button>
-              {canAccess(profile, 'record.hide') && <button className="btn" disabled={sheetBusy} onClick={() => runSheetSync('stt')}>Đánh lại STT cuối tab DATA</button>}
+              <button className="btn" disabled={sheetBusy} onClick={() => runSheetSync('stt')}>Đánh lại STT cuối tab DATA</button>
               {sheetLog && <span className="small" role="status">{sheetLog}</span>}
             </div>
           )}

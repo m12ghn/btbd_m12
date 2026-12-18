@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 0.18.4 – 18/12/2026
+- Nút 'Đánh lại STT cuối tab DATA' hiện cho mọi người dùng được đồng bộ sheet (không chỉ dev).
+
 ## 0.18.3 – 18/12/2026
 - STT (cột A tab DATA) của dòng mới nối tiếp STT dòng dữ liệu cuối (không đếm lại từ 1). Nút 'Đánh lại STT cuối tab DATA' (dev) sửa phần đuôi đang lệch/trống. Mã CV giữ liên tục như cũ.
 
