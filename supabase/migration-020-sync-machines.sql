@@ -1,0 +1,3 @@
+-- 0.18.0: RPC cập nhật danh mục MMTB từ tab Machine List (gọi qua api/catalog-sync.js bằng token người dùng).
+-- Nội dung hàm đã áp dụng qua MCP: upsert theo mã, mã không còn trên sheet -> active=false; từ chối nếu danh sách < 50 dòng.
+-- Xem hàm btbd_m12.sync_machines(jsonb) trong database.

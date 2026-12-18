@@ -3,11 +3,14 @@ import { TABS } from './tabs';
 import { useAuth } from '../auth/AuthProvider';
 import { canAccess } from '../lib/perm';
 import { useTheme } from '../lib/theme';
+import { autoSyncCatalog } from '../lib/catalogSync';
+import { useEffect } from 'react';
 
 export default function AppLayout() {
   const { profile, session, signOut } = useAuth();
   const { theme, toggle } = useTheme();
   const night = theme === 'dark';
+  useEffect(() => { if (profile?.active) autoSyncCatalog(); }, [profile?.active]);
   return (
     <div className="app">
       <header className="topbar">

@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 0.18.0 – 18/12/2026
+- Danh mục Mã MMTB **tự cập nhật từ tab Machine List** (khi mở app, tối đa 30 phút/lần): mã mới tự thêm, sửa tên/line, mã bị xóa khỏi sheet thì ngừng dùng. api/catalog-sync.js + RPC sync_machines (migration-020).
+
 ## 0.17.1 – 18/12/2026
 - Danh mục Mã MMTB cập nhật theo tab Machine List: thêm 10 mã **HCM20/BT74 … BT83** (Băng tải nâng hạ, Line Manual). migration-019.
 
