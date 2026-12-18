@@ -57,8 +57,8 @@ const XLSX: XlsxCol<Row>[] = [
   { header: 'Nhân viên bảo trì', value: (r) => r.staff_name, width: 22 },
   { header: 'Mã MMTB', value: (r) => r.asset_code, width: 14 },
   { header: 'Mã lỗi', value: (r) => r.error_code, width: 12 },
-  { header: 'Nội dung / Nguyên nhân', value: (r) => r.content, width: 50 },
-  { header: 'Nguyên nhân & biện pháp (báo cáo cũ)', value: (r) => r.cause_action, width: 50 },
+  { header: 'Nội dung công việc', value: (r) => r.content, width: 50 },
+  { header: 'Nguyên nhân & biện pháp (báo cáo cũ) / Biện pháp khắc phục (BTBD)', value: (r) => r.cause_action, width: 50 },
   { header: 'Nguyên nhân', value: (r) => r.cause, width: 50 },
   { header: 'Biện pháp thực hiện', value: (r) => r.measure, width: 50 },
   { header: 'Biện pháp khắc phục', value: (r) => r.remedy, width: 50 },
@@ -261,7 +261,12 @@ export default function WorkReportPage() {
                       </tr>
                       {open && (
                         <tr className="detail"><td colSpan={8}>
-                          {hasSplitFields(r.task_type) && (r.cause || r.measure || r.remedy) ? (
+                          {r.task_type === BTBD_TYPE && r.cause ? (
+                            <>
+                              <div><b>Nguyên nhân:</b><div className="pre">{r.cause}</div></div>
+                              <div><b>Biện pháp khắc phục:</b><div className="pre">{r.cause_action}</div></div>
+                            </>
+                          ) : hasSplitFields(r.task_type) && (r.cause || r.measure || r.remedy) ? (
                             ([['Nguyên nhân', r.cause], ['Biện pháp thực hiện', r.measure], ['Biện pháp khắc phục', r.remedy]] as const)
                               .filter(([, v]) => v).map(([l, v]) => <div key={l}><b>{l}:</b><div className="pre">{v}</div></div>)
                           ) : (

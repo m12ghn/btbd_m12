@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 0.18.2 – 18/12/2026
+- Rà soát cách lưu báo cáo BTBD: chi tiết phiếu hiện đủ Nguyên nhân + Biện pháp khắc phục; nút 'Đẩy phiếu app → sheet' ghi cột Nguyên nhân & biện pháp giống tự đẩy; sửa tên cột xuất Excel.
+
 ## 0.18.1 – 18/12/2026
 - Form **Báo cáo BTBD (bảo dưỡng định kỳ)**: bỏ ô Voting code / Mã số phiếu (dùng chung mã CV-… như các báo cáo khác); thay bằng ô **Nội dung công việc**; **Nguyên nhân** lưu riêng, Biện pháp khắc phục giữ nguyên. Sheet DATA: cột Nội dung = nội dung công việc, cột Nguyên nhân & biện pháp = nguyên nhân + biện pháp khắc phục. Phiếu cũ giữ nguyên dữ liệu.
 

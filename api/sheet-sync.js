@@ -198,7 +198,9 @@ export default async function handler(req, res) {
         const split = a.task_type.startsWith('su_co');
         const cause = split && (a.cause || a.measure)
           ? `Nguyên nhân: ${a.cause || ''}\nBiện pháp: ${a.measure || ''}`
-          : a.cause_action || '';
+          : a.task_type === 'bao_duong_dinh_ky' && a.cause
+            ? `Nguyên nhân: ${a.cause}\nBiện pháp khắc phục: ${a.cause_action || ''}`
+            : a.cause_action || '';
         rowsAB.push([lastStt + 1 + i, a.content, cause, TEXT_BY_TYPE[a.task_type]]);
         rowsCJ.push([a.asset_code || '', a.error_code || '', ca, s.d, s.f, e ? e.f : '']);
         rowsLQ.push([a.status === 'done' ? 'Hoàn Thành' : 'Tiếp Tục', 'Freetime', a.staff_name || a.creator?.full_name || '', '', cvCode(a.code), a.id, a.voting_code || '']);
