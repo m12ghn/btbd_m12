@@ -11,6 +11,7 @@ import Msg, { useMsg } from '../../components/Msg';
 import { useDialog } from '../../components/Dialog';
 import { BTBD_TYPE, REPORT_GROUPS, SUMMARY_SHEET_EMBED, SUMMARY_SHEET_URL, hasSplitFields, STATUS, TASK_TYPES, WAREHOUSES, label, type WorkReport } from './constants';
 import { sheetSync, syncReport } from './sync';
+import { setHidden } from '../../lib/hide';
 import WorkForm from './WorkForm';
 import MediaGrid from './MediaGrid';
 
@@ -132,6 +133,22 @@ export default function WorkReportPage() {
     load();
   };
 
+  const toggleHide = async (r: Row) => {
+    const c = code('CV', r.code);
+    const hide = !r.hidden_at;
+    const ok = await ask(hide
+      ? { title: `Ẩn ${c}?`, body: 'Người dùng thường sẽ không thấy nữa và dòng này tạm bị xóa khỏi Google Sheet. Dữ liệu vẫn nằm trong Supabase, bấm "Hiện lại" để khôi phục.', ok: 'Ẩn' }
+      : { title: `Hiện lại ${c}?`, body: 'Báo cáo hiện lại cho mọi người và được ghi lại vào Google Sheet.', ok: 'Hiện lại' });
+    if (ok === false) return;
+    setBusyId(r.id);
+    const err = await setHidden('work_reports', r.id, hide);
+    const warn = err ? null : await syncReport(r.id);
+    setBusyId(null);
+    setMsg(err ? { ok: false, t: `${hide ? 'Ẩn' : 'Hiện'} ${c} lỗi: ${err}` }
+      : { ok: true, t: `Đã ${hide ? 'ẩn' : 'hiện lại'} ${c}` + (warn ? ` — Google Sheet chưa cập nhật: ${warn}` : hide ? ' và xóa tạm khỏi Google Sheet' : ' và ghi lại vào Google Sheet') });
+    load();
+  };
+
   const complete = async (r: Row) => {
     const c = code('CV', r.code);
     const ok = await ask({ title: `Hoàn tất ${c}?`, body: r.content, ok: 'Hoàn tất' });
@@ -211,8 +228,8 @@ export default function WorkReportPage() {
                   const open = openId === r.id;
                   return (
                     <Fragment key={r.id}>
-                      <tr className={open ? 'open' : ''}>
-                        <td data-l="Mã" className="nowrap">{code('CV', r.code)}</td>
+                      <tr className={(open ? 'open' : '') + (r.hidden_at ? ' is-hidden' : '')}>
+                        <td data-l="Mã" className="nowrap">{code('CV', r.code)}{r.hidden_at && <div><span className="tag muted">Đã ẩn</span></div>}</td>
                         <td data-l="Trạng thái"><span className={'tag ' + cls}>{st}</span></td>
                         <td data-l="Kho">{label(WAREHOUSES, r.warehouse)}</td>
                         <td data-l="Nội dung" className="wr-main">
@@ -236,7 +253,8 @@ export default function WorkReportPage() {
                         <td data-l="Hoàn tất">{r.completed_at ? <>{fmtT(r.completed_at)}<div className="small muted">{who(r.completer)}</div></> : '—'}</td>
                         <td className="row-actions">
                           {canAccess(profile, 'work.edit') && <button className="icon-btn" title="Sửa" aria-label={`Sửa ${code('CV', r.code)}`} onClick={() => setForm({ report: r })}>✏️</button>}
-                          {r.status === 'doing' && canAccess(profile, 'work.complete') && (
+                          {canAccess(profile, 'record.hide') && <button className="icon-btn" title={r.hidden_at ? 'Hiện lại' : 'Ẩn'} aria-label={`${r.hidden_at ? 'Hiện lại' : 'Ẩn'} ${code('CV', r.code)}`} disabled={busyId === r.id} onClick={() => toggleHide(r)}>{r.hidden_at ? '👁️' : '🙈'}</button>}
+                          {r.status === 'doing' && !r.hidden_at && canAccess(profile, 'work.complete') && (
                             <button className="btn ok-btn" disabled={busyId === r.id} onClick={() => complete(r)}>{busyId === r.id ? 'Đang lưu…' : '✔ Hoàn tất'}</button>
                           )}
                         </td>

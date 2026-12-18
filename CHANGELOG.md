@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## 0.17.0 – 18/12/2026
+- **Phân quyền:** phanthanhhuy1992@gmail.com là `dev`; mọi tài khoản còn lại là `staff` (user).
+- **Ẩn / hiện** báo cáo, sự vụ, công việc (nút 🙈/👁️, chỉ dev thấy). Ẩn = người thường không thấy nữa, dòng tương ứng bị **xóa tạm khỏi Google Sheet** (DATA, log_su_vu, log_cong_viec); Supabase vẫn giữ. Hiện lại sẽ ghi lại lên sheet. Tin GTalk và nút 'Đẩy phiếu app → sheet' bỏ qua bản ghi đã ẩn. migration-018.
+
 ## 0.16.1 – 17/12/2026
 - Tab DATA có cột riêng **R = Mã nghiệm thu (Mã số phiếu)**; ngừng ghi tab `report` (đã gộp báo cáo + nghiệm thu). Bỏ nhãn 'Chưa lên sheet', thay bằng nút 'Đẩy lại lên sheet'.
 

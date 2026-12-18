@@ -39,6 +39,7 @@ export type MediaItem = { path: string; type: 'image' | 'video'; name: string };
 
 export type WorkReport = {
   id: string;
+  hidden_at: string | null;
   code: number;
   task_type: string;
   started_at: string;

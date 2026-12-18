@@ -234,3 +234,7 @@ b.me { color: var(--orange); }
 .sheet-sync { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 
 .theme-btn { font-size:18px; }
+
+/* bản ghi đã ẩn (chỉ dev thấy) */
+.tbl tr.is-hidden td { opacity: .55; }
+.tbl tr.is-hidden td.row-actions { opacity: 1; }

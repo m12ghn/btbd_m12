@@ -108,7 +108,7 @@ export default async function handler(req, res) {
     // Phiếu hiện có trong app
     const app = [];
     for (let off = 0; ; off += 1000) {
-      const r = await fetch(`${url}/rest/v1/work_reports?select=id,code,task_type,started_at,ended_at,warehouse,content,cause_action,cause,measure,asset_code,error_code,voting_code,staff_name,status,source,creator:profiles!work_reports_created_by_fkey(full_name)&order=code.asc&limit=1000&offset=${off}`, { headers: dbh });
+      const r = await fetch(`${url}/rest/v1/work_reports?select=id,code,task_type,started_at,ended_at,warehouse,content,cause_action,cause,measure,asset_code,error_code,voting_code,staff_name,status,source,hidden_at,creator:profiles!work_reports_created_by_fkey(full_name)&order=code.asc&limit=1000&offset=${off}`, { headers: dbh });
       if (!r.ok) return res.status(r.status === 401 ? 401 : 502).json({ ok: false, error: 'không đọc được phiếu trong app' });
       const part = await r.json();
       app.push(...part);
@@ -139,7 +139,7 @@ export default async function handler(req, res) {
       const hit = cands?.find((a) => !linkedIds.has(a.id));
       if (hit) { linkedIds.add(hit.id); toLink.push({ rowNo, a: hit }); } else toImport.push(p.row);
     }
-    const toPush = app.filter((a) => !linkedIds.has(a.id) && a.warehouse === 'HCM20' && a.task_type in TEXT_BY_TYPE);
+    const toPush = app.filter((a) => !linkedIds.has(a.id) && a.warehouse === 'HCM20' && !a.hidden_at && a.task_type in TEXT_BY_TYPE);
 
     const plan = { sheetRows: sheetRows.length - 1, lastRow, alreadyLinked: sheetRows.filter((v, i) => i && String(v[16] ?? '').trim()).length, toLink: toLink.length, toImport: toImport.length, toPush: toPush.length, skipped, appTotal: app.length };
     if (mode === 'plan') return res.json({ ok: true, plan });

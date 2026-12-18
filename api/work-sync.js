@@ -1,6 +1,6 @@
 // POST /api/work-sync { id } — tự đẩy 1 Báo cáo công việc (HCM20) vào tab DATA: có dòng (cột Q = ID) thì cập nhật, chưa có thì thêm cuối.
 // Dùng token người dùng (RLS) đọc Supabase; Google bằng service account. Dùng chung quy ước cột với api/sheet-sync.js.
-import { googleToken } from './_google.js';
+import { googleToken, deleteSheetRows } from './_google.js';
 
 const TAB = 'DATA';
 const TEXT_BY_TYPE = {
@@ -26,10 +26,19 @@ export default async function handler(req, res) {
   if (!auth.startsWith('Bearer ') || !/^[0-9a-f-]{36}$/i.test(String(id))) return res.status(400).json({ ok: false, error: 'yêu cầu không hợp lệ' });
 
   const dbh = { apikey: anon, Authorization: auth, 'Accept-Profile': 'btbd_m12' };
-  const sel = 'id,code,task_type,started_at,ended_at,warehouse,content,cause_action,cause,measure,asset_code,error_code,voting_code,staff_name,status,creator:profiles!work_reports_created_by_fkey(full_name)';
+  const sel = 'id,code,task_type,started_at,ended_at,warehouse,content,cause_action,cause,measure,asset_code,error_code,voting_code,staff_name,status,hidden_at,creator:profiles!work_reports_created_by_fkey(full_name)';
   const r1 = await fetch(`${url}/rest/v1/work_reports?id=eq.${id}&select=${encodeURIComponent(sel)}`, { headers: dbh });
   const a = (r1.ok ? await r1.json() : [])[0];
   if (!a) return res.status(r1.status === 401 ? 401 : 404).json({ ok: false, error: 'không tìm thấy phiếu hoặc không có quyền' });
+  if (a.hidden_at) { // đã ẩn: xoá tạm khỏi DATA (Supabase vẫn giữ)
+    try {
+      const token = await googleToken(JSON.parse(process.env.GOOGLE_SA_JSON));
+      const removed = await deleteSheetRows({ token, sheetId, tab: TAB, idCol: 16, id: a.id });
+      return res.json({ ok: true, hidden: true, removed });
+    } catch (err) {
+      return res.status(502).json({ ok: false, error: err.message || 'lỗi xoá khỏi Google Sheet' });
+    }
+  }
   if (a.warehouse !== 'HCM20' || !(a.task_type in TEXT_BY_TYPE)) return res.json({ ok: true, skipped: true });
 
   try {

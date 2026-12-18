@@ -16,6 +16,7 @@ export const PERMS = {
   'inventory.view': ALL,
   'inventory.edit': ALL,
   'plan.view': ALL,
+  'record.hide': ['dev'], // ẩn/hiện báo cáo, sự vụ, công việc (xóa tạm khỏi Google Sheet, Supabase vẫn giữ)
 } satisfies Record<string, Role[]>;
 
 export type PermKey = keyof typeof PERMS;

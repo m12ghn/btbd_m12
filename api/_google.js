@@ -48,3 +48,24 @@ export async function upsertSheetRow({ token, sheetId, tab, header, row, idCol }
     : await fetch(`${base}/values/${q(`A1:${lastCol}1`)}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`, { method: 'POST', headers: h, body: JSON.stringify({ values: [row] }) });
   if (!r1.ok) throw new Error(`ghi dòng lỗi ${r1.status}`);
 }
+
+/** Xoá (tạm) mọi dòng có ID ở cột idCol (0-based) khỏi tab; không có tab/không thấy dòng thì thôi. Trả số dòng đã xoá. */
+export async function deleteSheetRows({ token, sheetId, tab, idCol, id }) {
+  const h = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
+  const base = `https://sheets.googleapis.com/v4/spreadsheets/${sheetId}`;
+  const L = String.fromCharCode(65 + idCol);
+  const r0 = await fetch(`${base}/values/${encodeURIComponent(`'${tab}'!${L}1:${L}`)}?majorDimension=COLUMNS&valueRenderOption=UNFORMATTED_VALUE`, { headers: h });
+  if (r0.status === 400) return 0; // chưa có tab
+  if (!r0.ok) throw new Error(`Google Sheets lỗi ${r0.status}`);
+  const col = (await r0.json()).values?.[0] || [];
+  const rows = [];
+  col.forEach((v, i) => { if (i >= 1 && v === id) rows.push(i); }); // 0-based, bỏ hàng đầu
+  if (!rows.length) return 0;
+  const meta = await (await fetch(`${base}?fields=sheets.properties(title,sheetId)`, { headers: h })).json();
+  const gid = meta.sheets?.find((s) => s.properties.title === tab)?.properties.sheetId;
+  if (gid == null) return 0;
+  const requests = rows.sort((a, b) => b - a).map((i) => ({ deleteDimension: { range: { sheetId: gid, dimension: 'ROWS', startIndex: i, endIndex: i + 1 } } }));
+  const r1 = await fetch(`${base}:batchUpdate`, { method: 'POST', headers: h, body: JSON.stringify({ requests }) });
+  if (!r1.ok) throw new Error(`xoá dòng lỗi ${r1.status}`);
+  return rows.length;
+}

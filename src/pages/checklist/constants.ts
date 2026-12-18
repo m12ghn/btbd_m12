@@ -19,6 +19,7 @@ export const namesOf = (ids: string[] | null | undefined, members: Member[]) =>
 
 export type Issue = {
   id: string;
+  hidden_at: string | null;
   code: number;
   kind: Kind;
   asset_code: string | null;

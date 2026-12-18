@@ -2,6 +2,9 @@ import { Fragment, useState } from 'react';
 import { syncIssue, syncWarn } from './sync';
 import { supabase } from '../../lib/supabase';
 import { code, fmtDT, fmtT } from '../../lib/fmt';
+import { setHidden } from '../../lib/hide';
+import { canAccess } from '../../lib/perm';
+import { useAuth } from '../../auth/AuthProvider';
 import { useDialog } from '../../components/Dialog';
 import type { MsgState } from '../../components/Msg';
 import MediaGrid from '../work/MediaGrid';
@@ -20,10 +23,26 @@ type Props = {
 /** Bảng công việc / sự vụ, dùng chung cho tab Checklist ca và Trang cá nhân */
 export default function IssueTable({ kind, rows, members, meId, canEdit, onEdit, onChanged }: Props) {
   const ask = useDialog();
+  const { profile } = useAuth();
+  const canHide = canAccess(profile, 'record.hide');
   const [openId, setOpenId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const task = kind === 'task';
   const cols = task ? 8 : 5;
+
+  const toggleHide = async (r: IssueRow) => {
+    const c = code(issueCode(r.kind), r.code);
+    const hide = !r.hidden_at;
+    const ok = await ask(hide
+      ? { title: `Ẩn ${c}?`, body: 'Người dùng thường sẽ không thấy nữa và dòng này tạm bị xóa khỏi Google Sheet. Dữ liệu vẫn nằm trong Supabase, bấm "Hiện lại" để khôi phục.', ok: 'Ẩn' }
+      : { title: `Hiện lại ${c}?`, body: 'Ticket hiện lại cho mọi người và được ghi lại vào Google Sheet.', ok: 'Hiện lại' });
+    if (ok === false) return;
+    setBusyId(r.id);
+    const err = await setHidden('shift_issues', r.id, hide);
+    const warn = err ? '' : syncWarn(await syncIssue(r.id));
+    setBusyId(null);
+    onChanged(err ? { ok: false, t: `${hide ? 'Ẩn' : 'Hiện'} ${c} lỗi: ${err}` } : { ok: true, t: `Đã ${hide ? 'ẩn' : 'hiện lại'} ${c}` + warn });
+  };
 
   const complete = async (r: IssueRow) => {
     const c = code(issueCode(r.kind), r.code);
@@ -60,8 +79,8 @@ export default function IssueTable({ kind, rows, members, meId, canEdit, onEdit,
             const edit = canEdit && onEdit && <button className="icon-btn" title="Sửa" aria-label={`Sửa ${c}`} onClick={() => onEdit(r)}>✏️</button>;
             return (
               <Fragment key={r.id}>
-                <tr className={open ? 'open' : ''}>
-                  <td data-l="Mã" className="nowrap">{c}</td>
+                <tr className={(open ? 'open' : '') + (r.hidden_at ? ' is-hidden' : '')}>
+                  <td data-l="Mã" className="nowrap">{c}{r.hidden_at && <div><span className="tag muted">Đã ẩn</span></div>}</td>
                   {task ? (
                     <>
                       <td data-l="Ưu tiên"><span className={'tag ' + pr.tone}>{pr.label}</span></td>
@@ -86,7 +105,8 @@ export default function IssueTable({ kind, rows, members, meId, canEdit, onEdit,
                   )}
                   <td className="row-actions">
                     {edit}
-                    {task && r.status === 'open' && canEdit && (
+                    {canHide && <button className="icon-btn" title={r.hidden_at ? 'Hiện lại' : 'Ẩn'} aria-label={`${r.hidden_at ? 'Hiện lại' : 'Ẩn'} ${c}`} disabled={busyId === r.id} onClick={() => toggleHide(r)}>{r.hidden_at ? '👁️' : '🙈'}</button>}
+                    {task && r.status === 'open' && !r.hidden_at && canEdit && (
                       <button className="btn ok-btn" disabled={busyId === r.id} onClick={() => complete(r)}>{busyId === r.id ? 'Đang lưu…' : '✔ Hoàn tất'}</button>
                     )}
                   </td>

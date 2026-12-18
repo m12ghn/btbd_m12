@@ -3,7 +3,7 @@
 // Link hình/video: /m?p=<đường dẫn> của app (phải đăng nhập BTBD mới mở được). Nhiều hình thì để chung 1 ô, mỗi link 1 dòng.
 // Đọc Supabase bằng CHÍNH token người dùng (RLS), không dùng service_role.
 // Env: VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY, GOOGLE_SA_JSON, ISSUE_SHEET_ID (mặc định ACCEPTANCE_SHEET_ID)
-import { googleToken, upsertSheetRow } from './_google.js';
+import { googleToken, upsertSheetRow, deleteSheetRows } from './_google.js';
 
 const fmt = (iso) => {
   if (!iso) return '';
@@ -61,6 +61,10 @@ export default async function handler(req, res) {
   try {
     const token = await googleToken(JSON.parse(process.env.GOOGLE_SA_JSON));
     const tab = isInc ? process.env.ISSUE_TAB_INCIDENT || 'log_su_vu' : process.env.ISSUE_TAB_TASK || 'log_cong_viec';
+    if (a.hidden_at) { // đã ẩn: xoá tạm khỏi sheet (Supabase vẫn giữ)
+      const removed = await deleteSheetRows({ token, sheetId, tab, idCol: isInc ? 11 : 14, id: a.id });
+      return res.status(200).json({ ok: true, hidden: true, removed });
+    }
     await upsertSheetRow({ token, sheetId, tab, header: isInc ? HEAD_INCIDENT : HEAD_TASK, row, idCol: isInc ? 11 : 14 });
   } catch (e) {
     return res.status(502).json({ ok: false, error: e.message || 'lỗi ghi Google Sheet' });
