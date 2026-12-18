@@ -76,7 +76,7 @@ export default async function handler(req, res) {
     let lastRow = 0;
     colB.forEach((v, i) => { if (String(v ?? '').trim()) lastRow = i + 1; });
     if (!lastRow) throw new Error('không tìm thấy dữ liệu trong tab DATA');
-    const stt = Number(colA.filter((x) => typeof x === 'number').pop() || 0) + 1;
+    const stt = (Number(colA[lastRow - 1]) || 0) + 1; // nối tiếp STT của dòng dữ liệu cuối
     const meta = await g(`${base}?fields=sheets.properties(title,sheetId)`);
     const gid = meta.sheets.find((x) => x.properties.title === TAB)?.properties.sheetId;
     const n = lastRow + 1;

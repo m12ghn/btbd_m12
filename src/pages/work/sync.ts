@@ -21,7 +21,7 @@ export async function syncToSheet(id: string): Promise<string | null> {
 export type SheetSyncResult = { ok: boolean; error?: string; plan?: Record<string, unknown>; created?: number; linked?: number; pushed?: number; remaining?: number };
 
 /** Đồng bộ hai chiều với tab DATA (api/sheet-sync). mode: plan = chỉ xem trước. */
-export async function sheetSync(mode: 'plan' | 'import' | 'push'): Promise<SheetSyncResult> {
+export async function sheetSync(mode: 'plan' | 'import' | 'push' | 'stt'): Promise<SheetSyncResult> {
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;
   if (!token) return { ok: false, error: 'hết phiên đăng nhập' };

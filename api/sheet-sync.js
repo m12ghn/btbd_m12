@@ -144,6 +144,19 @@ export default async function handler(req, res) {
     const plan = { sheetRows: sheetRows.length - 1, lastRow, alreadyLinked: sheetRows.filter((v, i) => i && String(v[16] ?? '').trim()).length, toLink: toLink.length, toImport: toImport.length, toPush: toPush.length, skipped, appTotal: app.length };
     if (mode === 'plan') return res.json({ ok: true, plan });
 
+    if (mode === 'stt') { // đánh lại STT phần đuôi: từ dòng đầu tiên STT trống hoặc bị đếm lại từ đầu, nối tiếp số đứng trước
+      let prev = 0; let fixing = false; const data = [];
+      sheetRows.forEach((v, j) => {
+        if (j === 0 || !String(v[1] ?? '').trim()) return; // bỏ hàng tiêu đề và dòng trống (cột B)
+        const a = v[0];
+        if (typeof a === 'number' && !fixing && a > prev) { prev = a; return; }
+        fixing = true; prev += 1;
+        if (a !== prev) data.push({ range: `${TAB}!A${HEAD_ROW + j}`, values: [[prev]] });
+      });
+      if (data.length) await g(`${vals}:batchUpdate`, { method: 'POST', body: JSON.stringify({ valueInputOption: 'RAW', data }) });
+      return res.json({ ok: true, fixed: data.length, lastStt: prev });
+    }
+
     const writeLinks = async (links) => {
       if (!links.length) return;
       await g(`${vals}:batchUpdate`, {
@@ -179,7 +192,7 @@ export default async function handler(req, res) {
       const meta = await g(`https://sheets.googleapis.com/v4/spreadsheets/${sheetId}?fields=sheets.properties(title,sheetId)`);
       const gid = meta.sheets.find((s) => s.properties.title === TAB)?.properties.sheetId;
       const first = lastRow + 1;
-      const lastStt = Number(sheetRows.slice(1).map((v) => v[0]).filter((x) => typeof x === 'number').pop() || 0);
+      const lastStt = Number([...sheetRows.slice(1)].reverse().find((v) => String(v[1] ?? '').trim())?.[0]) || 0; // STT của dòng dữ liệu cuối
       // 1) sao chép định dạng + công thức từ dòng dữ liệu cuối (A:O) xuống các dòng mới
       await g(`https://sheets.googleapis.com/v4/spreadsheets/${sheetId}:batchUpdate`, {
         method: 'POST',

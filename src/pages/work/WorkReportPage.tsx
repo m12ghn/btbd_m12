@@ -74,13 +74,14 @@ export default function WorkReportPage() {
   const [showSheet, setShowSheet] = useState(false);
   const [sheetBusy, setSheetBusy] = useState(false);
   const [sheetLog, setSheetLog] = useState('');
-  const runSheetSync = async (mode: 'plan' | 'import' | 'push') => {
+  const runSheetSync = async (mode: 'plan' | 'import' | 'push' | 'stt') => {
     setSheetBusy(true); setSheetLog('Đang chạy…');
     let total = 0;
     for (let i = 0; i < 12; i++) {
       const r = await sheetSync(mode);
       if (!r.ok) { setSheetLog(`Lỗi: ${r.error}`); break; }
       if (mode === 'plan') { setSheetLog(JSON.stringify(r.plan)); break; }
+      if (mode === 'stt') { setSheetLog(`Đã sửa ${(r as { fixed?: number }).fixed ?? 0} ô STT, số cuối ${(r as { lastStt?: number }).lastStt}.`); break; }
       total += (r.created ?? 0) + (r.pushed ?? 0);
       setSheetLog(`${mode === 'import' ? 'Đã nhập' : 'Đã đẩy'} ${total} dòng${r.linked ? `, liên kết ${r.linked} dòng trùng` : ''}${r.remaining ? ` — còn ${r.remaining}…` : ' — xong.'}`);
       if (!r.remaining) { void load(); break; }
@@ -183,6 +184,7 @@ export default function WorkReportPage() {
               <button className="btn" disabled={sheetBusy} onClick={() => runSheetSync('plan')}>Xem trước đồng bộ</button>
               <button className="btn" disabled={sheetBusy} onClick={() => runSheetSync('import')}>Nhập dòng chỉ có trên sheet → app</button>
               <button className="btn" disabled={sheetBusy} onClick={() => runSheetSync('push')}>Đẩy phiếu app chưa có → sheet</button>
+              {canAccess(profile, 'record.hide') && <button className="btn" disabled={sheetBusy} onClick={() => runSheetSync('stt')}>Đánh lại STT cuối tab DATA</button>}
               {sheetLog && <span className="small" role="status">{sheetLog}</span>}
             </div>
           )}

@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 0.18.3 – 18/12/2026
+- STT (cột A tab DATA) của dòng mới nối tiếp STT dòng dữ liệu cuối (không đếm lại từ 1). Nút 'Đánh lại STT cuối tab DATA' (dev) sửa phần đuôi đang lệch/trống. Mã CV giữ liên tục như cũ.
+
 ## 0.18.2 – 18/12/2026
 - Rà soát cách lưu báo cáo BTBD: chi tiết phiếu hiện đủ Nguyên nhân + Biện pháp khắc phục; nút 'Đẩy phiếu app → sheet' ghi cột Nguyên nhân & biện pháp giống tự đẩy; sửa tên cột xuất Excel.
 
