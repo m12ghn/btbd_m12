@@ -57,7 +57,8 @@ export default async function handler(req, res) {
     const e = a.ended_at ? vn(a.ended_at) : null;
     const ca = s.h >= 6 && s.h < 14 ? 'CA 1' : s.h >= 14 && s.h < 22 ? 'CA 2' : 'CA 3';
     const cause = a.task_type.startsWith('su_co') && (a.cause || a.measure) ? `Nguyên nhân: ${a.cause || ''}\nBiện pháp: ${a.measure || ''}` : a.cause_action || '';
-    const bd = [a.content, cause, TEXT_BY_TYPE[a.task_type]];
+    const causeX = a.task_type === 'bao_duong_dinh_ky' && a.cause ? `Nguyên nhân: ${a.cause}\nBiện pháp khắc phục: ${a.cause_action || ''}` : cause;
+    const bd = [a.content, causeX, TEXT_BY_TYPE[a.task_type]];
     const ej = [a.asset_code || '', a.error_code || '', ca, s.d, s.f, e ? e.f : ''];
     const lq = [a.status === 'done' ? 'Hoàn Thành' : 'Tiếp Tục', 'Freetime', a.staff_name || a.creator?.full_name || '', '', `CV-${String(a.code).padStart(4, '0')}`, a.id, a.voting_code || ''];
 

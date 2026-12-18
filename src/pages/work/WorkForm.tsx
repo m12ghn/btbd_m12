@@ -28,7 +28,6 @@ export default function WorkForm({ report, onClose, onSaved }: Props) {
   const btbd = taskType === BTBD_TYPE;
   const split = hasSplitFields(taskType);
   const cai = taskType === CAI_TIEN_TYPE;
-  const [votingCode, setVotingCode] = useState(report?.voting_code ?? '');
   const [machine, setMachine] = useState(report?.machine ?? '');
   const [staff, setStaff] = useState(report?.staff_name ?? profile?.full_name ?? '');
   const [staffOpts, setStaffOpts] = useState<string[]>(FORM_STAFF);
@@ -88,21 +87,28 @@ export default function WorkForm({ report, onClose, onSaved }: Props) {
     if (endedAt && startedAt && endedAt < startedAt) e.endedAt = 'Kết thúc phải sau Bắt đầu';
     if (!warehouse) e.warehouse = 'Chọn kho';
     if (btbd) {
-      if (!votingCode.trim()) e.votingCode = 'Nhập mã số phiếu';
+      if (!cause.trim()) e.cause = 'Nhập nguyên nhân';
       if (!machine.trim()) e.machine = 'Nhập máy móc thiết bị';
       if (!staff.trim()) e.staff = 'Chọn nhân viên bảo trì';
       if (!endedAt) e.endedAt = 'Chọn thời gian kết thúc';
     }
-    if (!content.trim()) e.content = btbd ? 'Nhập nguyên nhân' : 'Nhập nội dung công việc';
+    if (!content.trim()) e.content = 'Nhập nội dung công việc';
     if (split) {
       if (!cai && !cause.trim()) e.cause = 'Nhập nguyên nhân';
       if (!cai && !measure.trim()) e.measure = 'Nhập biện pháp thực hiện';
     } else if (!causeAction.trim()) e.causeAction = btbd ? 'Nhập biện pháp khắc phục' : 'Nhập nguyên nhân và biện pháp';
     return e;
-  }, [group, taskType, startedAt, endedAt, warehouse, content, causeAction, cause, measure, split, cai, btbd, votingCode, machine, staff]);
+  }, [group, taskType, startedAt, endedAt, warehouse, content, causeAction, cause, measure, split, cai, btbd, machine, staff]);
   const valid = Object.keys(errs).length === 0 && !stockErr && !startBad && !endBad;
   const fe = (k: string) => (touched[k] && errs[k] ? <span className="field-err">{errs[k]}</span> : null);
   const touch = (k: string) => () => setTouched((t) => ({ ...t, [k]: true }));
+  const contentField = (
+      <label className="field">{cai ? 'Nội dung' : group === 'su_co' ? 'Nội dung sự cố' : 'Nội dung công việc'} *
+        <textarea className="input" rows={3} value={content} maxLength={MAX.text} onChange={(e) => setContent(e.target.value)} onBlur={touch('content')} />
+        <span className="counter">{content.length}/{MAX.text}</span>
+        {fe('content')}
+      </label>
+  );
 
   const save = async () => {
     if (!valid) return;
@@ -115,12 +121,12 @@ export default function WorkForm({ report, onClose, onSaved }: Props) {
       warehouse,
       asset_code: cai ? null : assetCode.trim() || null,
       error_code: btbd || cai ? null : errorCode.trim() || null,
-      voting_code: btbd ? votingCode.trim() : null,
+      voting_code: btbd ? report?.voting_code ?? null : null, // không còn nhập: dùng mã CV-… chung
       machine: btbd ? machine.trim() : null,
       staff_name: btbd ? staff.trim() : null,
       content: content.trim(),
       cause_action: split ? '' : causeAction.trim(),
-      cause: split ? cause.trim() || null : null,
+      cause: split || btbd ? cause.trim() || null : null,
       measure: split ? measure.trim() || null : null,
       remedy: split ? remedy.trim() || null : null,
       media,
@@ -176,12 +182,7 @@ export default function WorkForm({ report, onClose, onSaved }: Props) {
           {fe('warehouse')}
         </label>
 
-        {btbd && (
-          <label className="field">Voting code / Mã số phiếu *
-            <input className="input" value={votingCode} maxLength={MAX.code} onChange={(e) => setVotingCode(e.target.value)} onBlur={touch('votingCode')} />
-            {fe('votingCode')}
-          </label>
-        )}
+        {btbd && contentField}
 
         {!cai && <label className="field">{btbd ? 'Equipment code / Mã số thiết bị' : 'Mã số MMTB'}
           <input className="input" list="dl-machine" placeholder="Gõ hoặc chọn" value={assetCode} maxLength={MAX.code} onChange={(e) => onAsset(e.target.value)} />
@@ -205,11 +206,15 @@ export default function WorkForm({ report, onClose, onSaved }: Props) {
           </label>
         )}
 
-        <label className="field">{btbd ? 'Cause / Nguyên nhân' : cai ? 'Nội dung' : group === 'su_co' ? 'Nội dung sự cố' : 'Nội dung công việc'} *
-          <textarea className="input" rows={3} value={content} maxLength={MAX.text} onChange={(e) => setContent(e.target.value)} onBlur={touch('content')} />
-          <span className="counter">{content.length}/{MAX.text}</span>
-          {fe('content')}
-        </label>
+        {!btbd && contentField}
+
+        {btbd && (
+          <label className="field">Cause / Nguyên nhân *
+            <textarea className="input" rows={3} value={cause} maxLength={MAX.text} onChange={(e) => setCause(e.target.value)} onBlur={touch('cause')} />
+            <span className="counter">{cause.length}/{MAX.text}</span>
+            {fe('cause')}
+          </label>
+        )}
 
         {split ? <>
           {legacy && <div className="field">Nguyên nhân và biện pháp (nhập trước đây)<div className="pre small muted">{legacy}</div></div>}

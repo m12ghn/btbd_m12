@@ -237,7 +237,7 @@ export default function WorkReportPage() {
                           <button className="wr-content" onClick={() => setOpenId(open ? null : r.id)} aria-expanded={open}>{r.content}</button>
                           {r.task_type === BTBD_TYPE && (
                             <div className="small muted">
-                              Phiếu {r.voting_code} · {r.machine} · {r.staff_name}{' · '}
+                              {r.voting_code ? `Phiếu ${r.voting_code} · ` : ''}{r.machine} · {r.staff_name}{' · '}
                               <button className="link" disabled={busyId === r.id} onClick={() => resync(r)}>Đẩy lại lên sheet</button>
                             </div>
                           )}

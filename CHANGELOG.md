@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 0.18.1 – 18/12/2026
+- Form **Báo cáo BTBD (bảo dưỡng định kỳ)**: bỏ ô Voting code / Mã số phiếu (dùng chung mã CV-… như các báo cáo khác); thay bằng ô **Nội dung công việc**; **Nguyên nhân** lưu riêng, Biện pháp khắc phục giữ nguyên. Sheet DATA: cột Nội dung = nội dung công việc, cột Nguyên nhân & biện pháp = nguyên nhân + biện pháp khắc phục. Phiếu cũ giữ nguyên dữ liệu.
+
 ## 0.18.0 – 18/12/2026
 - Danh mục Mã MMTB **tự cập nhật từ tab Machine List** (khi mở app, tối đa 30 phút/lần): mã mới tự thêm, sửa tên/line, mã bị xóa khỏi sheet thì ngừng dùng. api/catalog-sync.js + RPC sync_machines (migration-020).
 
