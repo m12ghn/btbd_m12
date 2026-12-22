@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 0.21.0 – 22/12/2026
+- Cài được lên màn hình chính điện thoại như app (manifest, biểu tượng Maintenance Team HCM20).
+
 ## 0.20.0 – 22/12/2026
 - Tab Sự vụ: nút 📨 gửi sự vụ lên group Telegram (chỉ tài khoản trong `tg_senders`). Migration-023; máy gửi: `scripts/tg_send_worker.py`.
 
