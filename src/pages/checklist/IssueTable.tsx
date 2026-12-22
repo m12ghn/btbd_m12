@@ -1,4 +1,5 @@
-import { Fragment, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
+import TelegramButton from './TelegramButton';
 import { syncIssue, syncWarn } from './sync';
 import { supabase } from '../../lib/supabase';
 import { code, fmtDT, fmtT } from '../../lib/fmt';
@@ -28,6 +29,8 @@ export default function IssueTable({ kind, rows, members, meId, canEdit, onEdit,
   const [openId, setOpenId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const task = kind === 'task';
+  const [canSend, setCanSend] = useState(false);
+  useEffect(() => { supabase.from('tg_senders').select('email').then(({ data }) => setCanSend(!!data?.length)); }, []);
   const cols = task ? 8 : 5;
 
   const toggleHide = async (r: IssueRow) => {
@@ -104,6 +107,7 @@ export default function IssueTable({ kind, rows, members, meId, canEdit, onEdit,
                     </>
                   )}
                   <td className="row-actions">
+                    {!task && canSend && !r.hidden_at && <TelegramButton row={r} onDone={onChanged} />}
                     {edit}
                     {canHide && <button className="icon-btn" title={r.hidden_at ? 'Hiện lại' : 'Ẩn'} aria-label={`${r.hidden_at ? 'Hiện lại' : 'Ẩn'} ${c}`} disabled={busyId === r.id} onClick={() => toggleHide(r)}>{r.hidden_at ? '👁️' : '🙈'}</button>}
                     {task && r.status === 'open' && !r.hidden_at && canEdit && (

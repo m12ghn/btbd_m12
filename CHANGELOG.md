@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## 0.20.0 – 22/12/2026
+- Tab Sự vụ: nút 📨 gửi sự vụ lên group Telegram (chỉ tài khoản trong `tg_senders`). Migration-023; máy gửi: `scripts/tg_send_worker.py`.
+
+## 0.19.0 – 22/12/2026
+- Migration-021: hàm chỉ đọc `kb_search` (khoá bằng mã đọc) để bot BTBD tra báo cáo, sự vụ, vật tư; công cụ ở `scripts/kb/`.
+- Migration-022 `kb_media` + edge function `btbd-kb-media`: link tạm 5 phút cho ảnh/video sự vụ (cùng mã đọc).
+
 ## 0.18.4 – 18/12/2026
 - Nút 'Đánh lại STT cuối tab DATA' hiện cho mọi người dùng được đồng bộ sheet (không chỉ dev).
 
