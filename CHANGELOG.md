@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 0.24.1 – 29/12/2026
+- Gantt: sửa nhãn tháng ở đầu bảng (tuần đầu năm làm cột T12 nhảy lên trước).
+
 ## 0.24.0 – 29/12/2026
 - Kế hoạch BTBD: chế độ 'Lịch' (lịch tháng, bấm ngày để xem và hoàn thành việc; thay cho 'Tháng') và 'Gantt' (cả năm theo tuần, mở từng khu vực, bấm ô để xem tuần đó).
 

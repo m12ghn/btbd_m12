@@ -64,7 +64,8 @@ export function Gantt<T extends Item>({ rows, isDone, today, year, onPick }: Pro
   const weekOf = (d: string) => Math.floor((utc(d) - start) / (7 * DAY));
   const n = weekOf(`${year}-12-31`) + 1;
   const weeks = Array.from({ length: n }, (_, i) => {
-    const thu = new Date(start + i * 7 * DAY + 3 * DAY);
+    // tuần đầu có thể rơi vào tháng 12 năm trước → tính là tháng 1
+    const thu = new Date(Math.max(start + i * 7 * DAY + 3 * DAY, jan1));
     return { i, from: iso(Math.max(start + i * 7 * DAY, jan1)), month: thu.getUTCMonth() + 1 };
   });
   const months = [...groupBy(weeks, (w) => String(w.month))];
