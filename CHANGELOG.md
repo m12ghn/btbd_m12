@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 0.27.2 – 29/12/2026
+- Kế hoạch BTBD: nút sửa dùng biểu tượng bút chì như các tab khác.
+
 ## 0.27.1 – 29/12/2026
 - Kế hoạch BTBD mở mặc định dạng 'Lịch tháng'.
 

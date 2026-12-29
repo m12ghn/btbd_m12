@@ -196,7 +196,7 @@ export default function PlanPage() {
                       <td data-l="Nhân sự">{t.staff || '—'}</td>
                       <td className="row-actions">
                         {!ok && canAccess(profile, 'work.create') && <button className="btn ok-btn" onClick={() => setReport(t)}>✔ Hoàn thành</button>}
-                        {canAccess(profile, 'work.create') && <button className="link" onClick={() => setEdit(t)}>Sửa</button>}
+                        {canAccess(profile, 'work.create') && <button className="icon-btn" title="Sửa" aria-label={`Sửa ${t.task} ngày ${fmtD(t.plan_date)}`} onClick={() => setEdit(t)}>✏️</button>}
                         {t.done_at && <button className="link" onClick={() => undo(t)}>Bỏ đánh dấu</button>}
                       </td>
                     </tr>
