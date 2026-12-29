@@ -11,14 +11,15 @@ import WorkForm from '../work/WorkForm';
 import { BTBD_TYPE } from '../work/constants';
 import { planSync } from './sync';
 import { parsePlanCsv } from './csv';
+import { Calendar, Gantt } from './PlanViews';
 
 type Task = {
   id: string; plan_date: string; event: string | null; area: string | null; device: string | null; task: string;
   staff: string | null; materials: string | null; note: string | null; sheet_progress: string | null;
   done_at: string | null; report: { code: number } | null; doer: { full_name: string | null } | null;
 };
-type View = 'day' | 'week' | 'late' | 'month';
-const VIEWS: [View, string][] = [['day', 'Ngày'], ['week', 'Tuần'], ['month', 'Tháng'], ['late', 'Trễ hạn']];
+type View = 'day' | 'week' | 'cal' | 'gantt' | 'late';
+const VIEWS: [View, string][] = [['day', 'Ngày'], ['week', 'Tuần'], ['cal', 'Lịch'], ['gantt', 'Gantt'], ['late', 'Trễ hạn']];
 const PLAN_START = '2027-01-01';
 const SELECT = 'id,plan_date,event,area,device,task,staff,materials,note,sheet_progress,done_at,report:work_reports(code),doer:profiles!plan_tasks_done_by_fkey(full_name)';
 
@@ -31,7 +32,8 @@ function range(view: View, day: string): [string, string] {
     const b = new Date(a); b.setUTCDate(a.getUTCDate() + 6);
     return [iso(a), iso(b)];
   }
-  if (view === 'month') return [`${day.slice(0, 7)}-01`, iso(new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)))];
+  if (view === 'gantt') return [`${day.slice(0, 4)}-01-01`, `${day.slice(0, 4)}-12-31`];
+  if (view === 'cal') return [`${day.slice(0, 7)}-01`, iso(new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)))];
   return [day, day];
 }
 const isDone = (t: Task) => !!t.done_at || /ho[aà]n th[aà]nh|đã xong|^x$/i.test(t.sheet_progress ?? '');
@@ -108,6 +110,7 @@ export default function PlanPage() {
   };
 
   const done = rows.filter(isDone).length;
+  const shown = view === 'cal' ? rows.filter((t) => t.plan_date === day) : rows;
   const sub = view === 'late'
     ? <>Việc trước hôm nay chưa hoàn thành · {rows.length} việc</>
     : <>Kho HCM20 · {fmtD(from)}{from !== to && <> – {fmtD(to)}</>} · xong {done}/{rows.length}{rows.length > 0 && ` (${Math.round((done / rows.length) * 100)}%)`}</>;
@@ -137,13 +140,17 @@ export default function PlanPage() {
 
       {loadErr ? <EmptyState title="Dữ liệu chưa sẵn sàng" tone="err">{loadErr}</EmptyState>
         : loading && rows.length === 0 ? <div className="card skeleton" />
-        : rows.length === 0 ? <EmptyState>{view === 'late' ? 'Không có việc trễ hạn.' : 'Không có việc nào trong khoảng này.'}</EmptyState>
+        : view === 'gantt' && rows.length > 0 ? (
+          <Gantt rows={rows} isDone={isDone} today={today} year={Number(day.slice(0, 4))} onPick={(d) => { setDay(d); setView('week'); }} />
+        ) : (<>
+        {view === 'cal' && <Calendar rows={rows} isDone={isDone} today={today} day={day} onPick={setDay} />}
+        {shown.length === 0 ? <EmptyState>{view === 'late' ? 'Không có việc trễ hạn.' : view === 'cal' ? `Ngày ${fmtD(day)} không có việc.` : 'Không có việc nào trong khoảng này.'}</EmptyState>
         : (
           <div className="vt-wrap">
             <table className="tbl wr-tbl">
               <thead><tr><th>Ngày</th><th>Trạng thái</th><th>Khu vực / Thiết bị</th><th>Công việc</th><th>Nhân sự</th><th></th></tr></thead>
               <tbody>
-                {rows.map((t) => {
+                {shown.map((t) => {
                   const ok = isDone(t);
                   const late = !ok && t.plan_date < today;
                   return (
@@ -168,6 +175,7 @@ export default function PlanPage() {
             </table>
           </div>
         )}
+        </>)}
 
       {report && (
         <WorkForm

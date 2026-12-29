@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 0.24.0 – 29/12/2026
+- Kế hoạch BTBD: chế độ 'Lịch' (lịch tháng, bấm ngày để xem và hoàn thành việc; thay cho 'Tháng') và 'Gantt' (cả năm theo tuần, mở từng khu vực, bấm ô để xem tuần đó).
+
 ## 0.23.0 – 29/12/2026
 - Kế hoạch BTBD: nút '⇪ Nạp từ CSV' (file xuất từ tab LICH_NGAY_TUAN) để dùng khi chưa đồng bộ được sheet; tự tải khi mở trang không còn hiện lỗi đỏ (bấm '↻ Tải từ sheet' mới báo).
 
