@@ -3,6 +3,7 @@
 // Cả hai đều đẩy trước các việc thêm/sửa trong app (dirty) lên sheet: A–F và H–I, giữ nguyên cột tiến độ.
 // Dùng token người dùng (RLS/RPC) cho Supabase, service account cho Google.
 import { googleToken } from './_google.js';
+import { userToken } from './_oauth.js';
 
 const TAB = 'LICH_NGAY_TUAN';
 const DONE = 'Hoàn thành';
@@ -40,7 +41,7 @@ export default async function handler(req, res) {
   const anon = process.env.VITE_SUPABASE_ANON_KEY;
   const sheetId = process.env.PLAN_SHEET_ID || DEFAULT_SHEET;
   const auth = req.headers.authorization || '';
-  if (!process.env.GOOGLE_SA_JSON) return res.status(503).json({ ok: false, error: 'chưa cấu hình kết nối Google Sheet' });
+  if (!process.env.GOOGLE_SA_JSON && !process.env.GOOGLE_OAUTH_CLIENT_SECRET) return res.status(503).json({ ok: false, error: 'chưa cấu hình kết nối Google Sheet' });
   if (!auth.startsWith('Bearer ')) return res.status(401).json({ ok: false, error: 'chưa đăng nhập' });
   const id = req.body?.id;
   if (id && !/^[0-9a-f-]{36}$/i.test(String(id))) return res.status(400).json({ ok: false, error: 'yêu cầu không hợp lệ' });
@@ -57,7 +58,8 @@ export default async function handler(req, res) {
       if (!item) return res.status(404).json({ ok: false, error: 'không tìm thấy việc hoặc không có quyền' });
     }
 
-    const token = await googleToken(JSON.parse(process.env.GOOGLE_SA_JSON));
+    // ưu tiên tài khoản đã kết nối (trang Cá nhân), không có thì dùng service account
+    const token = await userToken(url, dbh, sheetId) || await googleToken(JSON.parse(process.env.GOOGLE_SA_JSON));
     const gh = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
     const base = `https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values`;
     const read = async (render) => {

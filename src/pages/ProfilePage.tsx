@@ -7,6 +7,7 @@ import Msg, { useMsg } from '../components/Msg';
 import EmptyState from '../components/EmptyState';
 import IssueTable from './checklist/IssueTable';
 import IssueForm from './checklist/IssueForm';
+import GoogleLink from './GoogleLink';
 import { useMembers } from './checklist/useMembers';
 import { ISSUE_SELECT, type IssueRow } from './checklist/constants';
 import PageHead from '../components/PageHead';
@@ -47,6 +48,8 @@ export default function ProfilePage() {
           <dt>Tham gia</dt><dd>{fmtD((profile as { created_at?: string } | null)?.created_at)}</dd>
         </dl>
       </div>
+
+      {profile?.role === 'dev' && <GoogleLink />}
 
       <h2 className="sec-title">Việc được giao cho tôi {tasks && tasks.length > 0 && <span className="tag warn">{tasks.length}</span>}</h2>
       <Msg m={msg} />

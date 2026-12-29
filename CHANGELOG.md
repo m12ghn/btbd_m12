@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## 0.27.0 – 29/12/2026
+- Trang Cá nhân (Dev): kết nối Google bằng OAuth, chỉ cấp quyền trên file được chọn (drive.file); đồng bộ kế hoạch dùng tài khoản này nếu có.
+- Migration 026. Biến môi trường mới: GOOGLE_OAUTH_CLIENT_ID, GOOGLE_OAUTH_CLIENT_SECRET, GOOGLE_API_KEY.
+
 ## 0.26.0 – 29/12/2026
 - Tab 'Xuất nhập kho' đổi tên thành 'Quản lý kho Vật tư'.
 - Dữ liệu: tồn kho HCM20 đặt theo sheet Mã Nội Bộ 2027 (kiểm kê mới, 106 mã; 17 phiếu điều chỉnh tồn); ẩn ME-426, ME-454 không còn trong danh mục quản lý.
