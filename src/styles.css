@@ -242,3 +242,4 @@ b.me { color: var(--orange); }
 /* Kế hoạch BTBD */
 .plan-bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:8px 0 12px; }
 .plan-bar .input { width:auto; }
+.plan-bar .seg-btn { white-space:nowrap; padding-left:14px; padding-right:14px; }
