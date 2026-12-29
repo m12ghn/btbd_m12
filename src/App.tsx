@@ -3,10 +3,10 @@ import { useAuth } from './auth/AuthProvider';
 import LoginPage from './auth/LoginPage';
 import AppLayout from './layout/AppLayout';
 import ProfilePage from './pages/ProfilePage';
-import Placeholder from './pages/Placeholder';
 import InventoryPage from './pages/inventory/InventoryPage';
 import ChecklistPage from './pages/checklist/ChecklistPage';
 import WorkReportPage from './pages/work/WorkReportPage';
+import PlanPage from './pages/plan/PlanPage';
 import MediaRedirect from './pages/MediaRedirect';
 
 export default function App() {
@@ -30,7 +30,7 @@ export default function App() {
         <Route path="/bao-cao" element={<WorkReportPage />} />
         <Route path="/kho" element={<InventoryPage />} />
         <Route path="/nghiem-thu" element={<Navigate to="/bao-cao" replace />} />
-        <Route path="/ke-hoach" element={<Placeholder title="Kế hoạch BTBD" desc="Lịch bảo trì theo thiết bị, giao việc, tiến độ." />} />
+        <Route path="/ke-hoach" element={<PlanPage />} />
         <Route path="*" element={<Navigate to="/ca-nhan" replace />} />
       </Route>
     </Routes>

@@ -12,7 +12,9 @@ import type { Line } from '../inventory/types';
 import MediaPicker from './MediaPicker';
 import LogList from './LogList';
 
-type Props = { report?: WorkReport; onClose: () => void; onSaved: (t: string, ok: boolean) => void };
+/** Điền sẵn khi tạo báo cáo từ Kế hoạch BTBD. */
+export type Prefill = { taskType: string; warehouse: string; content: string; assetCode: string };
+type Props = { report?: WorkReport; prefill?: Prefill; onClose: () => void; onSaved: (t: string, ok: boolean, id?: string) => void };
 
 const FORM_STAFF = ['Nguyễn Thành Luân', 'Huỳnh Văn Hiếu', 'Đặng Phúc Khang'];
 const dur = (a: string, b: string) => {
@@ -20,11 +22,11 @@ const dur = (a: string, b: string) => {
   return m >= 60 ? `${Math.floor(m / 60)} giờ ${m % 60 ? `${m % 60} phút` : ''}` : `${m} phút`;
 };
 
-export default function WorkForm({ report, onClose, onSaved }: Props) {
+export default function WorkForm({ report, prefill, onClose, onSaved }: Props) {
   const editing = !!report;
   const { profile } = useAuth();
-  const [taskType, setTaskType] = useState(report?.task_type ?? '');
-  const [group, setGroup] = useState<string>(TASK_TYPES.find((t) => t.value === report?.task_type)?.group ?? '');
+  const [taskType, setTaskType] = useState(report?.task_type ?? prefill?.taskType ?? '');
+  const [group, setGroup] = useState<string>(TASK_TYPES.find((t) => t.value === (report?.task_type ?? prefill?.taskType))?.group ?? '');
   const btbd = taskType === BTBD_TYPE;
   const split = hasSplitFields(taskType);
   const cai = taskType === CAI_TIEN_TYPE;
@@ -32,7 +34,7 @@ export default function WorkForm({ report, onClose, onSaved }: Props) {
   const [staff, setStaff] = useState(report?.staff_name ?? profile?.full_name ?? '');
   const [staffOpts, setStaffOpts] = useState<string[]>(FORM_STAFF);
   const [startedAt, setStartedAt] = useState(toLocalInput(report ? report.started_at : new Date()));
-  const [warehouse, setWarehouse] = useState(report?.warehouse ?? '');
+  const [warehouse, setWarehouse] = useState(report?.warehouse ?? prefill?.warehouse ?? '');
   const [endedAt, setEndedAt] = useState(report?.ended_at ? toLocalInput(report.ended_at) : '');
   const [catalog, setCatalog] = useState<{ kind: string; code: string; name: string | null; grp: string | null }[]>([]);
   useEffect(() => {
@@ -52,8 +54,12 @@ export default function WorkForm({ report, onClose, onSaved }: Props) {
     if (m) setMachine([m.name, m.grp].filter(Boolean).join(' - '));
   };
   const [assetCode, setAssetCode] = useState(report?.asset_code ?? '');
+  useEffect(() => {
+    const m = catalog.find((x) => x.kind === 'machine' && x.code === prefill?.assetCode);
+    if (m) onAsset(m.code);
+  }, [catalog]); // eslint-disable-line react-hooks/exhaustive-deps
   const [errorCode, setErrorCode] = useState(report?.error_code ?? '');
-  const [content, setContent] = useState(report?.content ?? '');
+  const [content, setContent] = useState(report?.content ?? prefill?.content ?? '');
   const [causeAction, setCauseAction] = useState(report?.cause_action ?? '');
   const [cause, setCause] = useState(report?.cause ?? '');
   const [measure, setMeasure] = useState(report?.measure ?? '');
@@ -147,9 +153,9 @@ export default function WorkForm({ report, onClose, onSaved }: Props) {
     }
     const sync = await syncReport(res.data.id, btbd);
     setSaving(false);
-    if (stockFail) return onSaved(`${done} nhưng CHƯA xuất được kho: ${stockFail}. Vào tab Xuất nhập kho để xuất lại.`, false);
-    if (sync) return onSaved(`${done} nhưng chưa lên Google Sheet: ${sync}. Bấm "Đẩy lại" ở dòng đó.`, false);
-    onSaved(`${done} và ghi vào Google Sheet`, true);
+    if (stockFail) return onSaved(`${done} nhưng CHƯA xuất được kho: ${stockFail}. Vào tab Xuất nhập kho để xuất lại.`, false, res.data.id);
+    if (sync) return onSaved(`${done} nhưng chưa lên Google Sheet: ${sync}. Bấm "Đẩy lại" ở dòng đó.`, false, res.data.id);
+    onSaved(`${done} và ghi vào Google Sheet`, true, res.data.id);
   };
 
   return (

@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 0.22.0 – 29/12/2026
+- Tab **Kế hoạch BTBD** (HCM20): lấy việc từ tab LICH_NGAY_TUAN của sheet kế hoạch 2027; xem theo ngày/tuần/tháng/trễ hạn; '✔ Hoàn thành' mở form báo cáo BTBD điền sẵn, lưu xong thì đánh dấu việc và ghi Tiến độ + mã CV lên sheet. Tin GTalk 08:00 kèm việc trong ngày. api/plan-sync.js, migration-024.
+
 ## 0.21.0 – 22/12/2026
 - Cài được lên màn hình chính điện thoại như app (manifest, biểu tượng Maintenance Team HCM20).
 
