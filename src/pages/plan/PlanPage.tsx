@@ -10,6 +10,7 @@ import { useDialog } from '../../components/Dialog';
 import WorkForm from '../work/WorkForm';
 import { BTBD_TYPE } from '../work/constants';
 import { planSync } from './sync';
+import { parsePlanCsv } from './csv';
 
 type Task = {
   id: string; plan_date: string; event: string | null; area: string | null; device: string | null; task: string;
@@ -67,14 +68,26 @@ export default function PlanPage() {
     setBusy(true);
     const err = await planSync();
     setBusy(false);
-    if (err) setMsg({ ok: false, t: `Chưa tải được kế hoạch từ sheet: ${err}` });
-    else { if (manual) setMsg({ ok: true, t: 'Đã tải kế hoạch mới nhất từ sheet' }); setVersion((v) => v + 1); }
+    if (err && manual) setMsg({ ok: false, t: `Chưa tải được kế hoạch từ sheet: ${err}` });
+    else if (!err) { if (manual) setMsg({ ok: true, t: 'Đã tải kế hoạch mới nhất từ sheet' }); setVersion((v) => v + 1); }
   }, [setMsg]);
 
   // tự tải từ sheet khi mở trang (một lần)
   useEffect(() => { pull(false); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!canAccess(profile, 'plan.view')) return <NoAccess />;
+
+  /** Nạp kế hoạch từ file CSV (dùng khi sheet chưa đồng bộ được). */
+  const importCsv = async (file: File) => {
+    setBusy(true);
+    const list = parsePlanCsv(await file.text());
+    const { error } = list.length
+      ? await supabase.rpc('sync_plan', { p_warehouse: 'HCM20', p_rows: list })
+      : { error: { message: 'file không đúng mẫu LICH_NGAY_TUAN' } };
+    setBusy(false);
+    setMsg(error ? { ok: false, t: `Nạp kế hoạch lỗi: ${error.message}` } : { ok: true, t: `Đã nạp ${list.length} việc từ ${file.name}` });
+    if (!error) setVersion((v) => v + 1);
+  };
 
   const finish = async (t: Task, reportId: string, text: string, good: boolean) => {
     const { error } = await supabase.rpc('plan_set_done', { p_id: t.id, p_done: true, p_report: reportId });
@@ -102,7 +115,15 @@ export default function PlanPage() {
   return (
     <div>
       <PageHead eyebrow="BTBD Kho · Kế hoạch" title="Kế hoạch BTBD" sub={sub}
-        actions={<button className="btn" disabled={busy} onClick={() => pull(true)}>{busy ? 'Đang tải…' : '↻ Tải từ sheet'}</button>} />
+        actions={<>
+          {canAccess(profile, 'work.create') && (
+            <label className="btn">⇪ Nạp từ CSV
+              <input type="file" accept=".csv,text/csv" hidden disabled={busy}
+                onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) importCsv(f); }} />
+            </label>
+          )}
+          <button className="btn" disabled={busy} onClick={() => pull(true)}>{busy ? 'Đang tải…' : '↻ Tải từ sheet'}</button>
+        </>} />
       <div className="plan-bar">
         <div className="seg" role="radiogroup" aria-label="Chế độ xem">
           {VIEWS.map(([v, l]) => (

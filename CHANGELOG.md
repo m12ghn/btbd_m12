@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 0.23.0 – 29/12/2026
+- Kế hoạch BTBD: nút '⇪ Nạp từ CSV' (file xuất từ tab LICH_NGAY_TUAN) để dùng khi chưa đồng bộ được sheet; tự tải khi mở trang không còn hiện lỗi đỏ (bấm '↻ Tải từ sheet' mới báo).
+
 ## 0.22.1 – 29/12/2026
 - Kế hoạch BTBD: nút chế độ xem không bị xuống dòng ('Trễ hạn').
 
