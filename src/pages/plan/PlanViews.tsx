@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { fmtD } from '../../lib/fmt';
 
 type Item = { plan_date: string; area: string | null; task: string };
@@ -52,62 +51,6 @@ export function Calendar<T extends Item>({ rows, isDone, today, day, onPick }: P
           );
         })}
       </div>
-    </div>
-  );
-}
-
-/** Gantt cả năm theo tuần: dòng là khu vực (bấm để mở từng công việc). */
-export function Gantt<T extends Item>({ rows, isDone, today, year, onPick }: Props<T> & { year: number; onPick: (d: string) => void }) {
-  const [open, setOpen] = useState<string[]>([]);
-  const jan1 = Date.UTC(year, 0, 1);
-  const start = jan1 - ((new Date(jan1).getUTCDay() + 6) % 7) * DAY; // Thứ 2 của tuần chứa 01/01
-  const weekOf = (d: string) => Math.floor((utc(d) - start) / (7 * DAY));
-  const n = weekOf(`${year}-12-31`) + 1;
-  const weeks = Array.from({ length: n }, (_, i) => {
-    // tuần đầu có thể rơi vào tháng 12 năm trước → tính là tháng 1
-    const thu = new Date(Math.max(start + i * 7 * DAY + 3 * DAY, jan1));
-    return { i, from: iso(Math.max(start + i * 7 * DAY, jan1)), month: thu.getUTCMonth() + 1 };
-  });
-  const months = [...groupBy(weeks, (w) => String(w.month))];
-  const now = today.startsWith(String(year)) ? weekOf(today) : -1;
-
-  const line = (key: string, label: React.ReactNode, list: T[], sub = false) => {
-    const cells = groupBy(list, (t) => String(weekOf(t.plan_date)));
-    return (
-      <tr key={key} className={sub ? 'sub' : ''}>
-        <th scope="row">{label}</th>
-        {weeks.map((w) => {
-          const c = cells.get(String(w.i));
-          return (
-            <td key={w.i} className={w.i === now ? 'now' : ''}>
-              {c && <button type="button" className={`gt-bar ${tone(c, isDone, today)}`} onClick={() => onPick(w.from)}
-                title={`Tuần từ ${fmtD(w.from)}: ${c.length} việc`} aria-label={`Tuần từ ${fmtD(w.from)}: ${c.length} việc`}>{c.length}</button>}
-            </td>
-          );
-        })}
-      </tr>
-    );
-  };
-
-  return (
-    <div className="card gt-wrap">
-      <table className="gt">
-        <thead>
-          <tr><th>Khu vực</th>{months.map(([m, ws]) => <td key={m} colSpan={ws.length} className="gt-month">T{m}</td>)}</tr>
-        </thead>
-        <tbody>
-          {[...groupBy(rows, (t) => t.area || 'Khác')].sort(([a], [b]) => a.localeCompare(b, 'vi')).flatMap(([area, list]) => {
-            const isOpen = open.includes(area);
-            const head = line(area, (
-              <button type="button" className="link" aria-expanded={isOpen}
-                onClick={() => setOpen(isOpen ? open.filter((a) => a !== area) : [...open, area])}>
-                {isOpen ? '▾' : '▸'} {area}
-              </button>
-            ), list);
-            return isOpen ? [head, ...[...groupBy(list, (t) => t.task)].map(([task, l]) => line(`${area}|${task}`, <span title={task}>{task}</span>, l, true))] : [head];
-          })}
-        </tbody>
-      </table>
     </div>
   );
 }

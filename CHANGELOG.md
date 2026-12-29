@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## 0.25.0 – 29/12/2026
+- Kế hoạch BTBD: thêm / sửa công việc; đồng bộ 2 chiều với sheet (ghi khi lưu, tải về 5 phút một lần khi đang mở trang); lọc theo Event.
+- Gom chế độ xem vào ô 'Xem theo' (Ngày / Tuần / Tháng / Trễ hạn); bỏ Gantt.
+- Migration 025.
+
 ## 0.24.1 – 29/12/2026
 - Gantt: sửa nhãn tháng ở đầu bảng (tuần đầu năm làm cột T12 nhảy lên trước).
 

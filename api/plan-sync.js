@@ -1,11 +1,12 @@
 // POST /api/plan-sync         — đọc tab LICH_NGAY_TUAN của sheet Kế hoạch BTBD HCM20 rồi cập nhật btbd_m12.plan_tasks.
 // POST /api/plan-sync { id }  — ghi tiến độ 1 việc trở lại sheet (cột G Tiến độ, I Ghi chú); không đè ô công thức.
+// Cả hai đều đẩy trước các việc thêm/sửa trong app (dirty) lên sheet: A–F và H–I, giữ nguyên cột tiến độ.
 // Dùng token người dùng (RLS/RPC) cho Supabase, service account cho Google.
 import { googleToken } from './_google.js';
 
 const TAB = 'LICH_NGAY_TUAN';
 const DONE = 'Hoàn thành';
-const DEFAULT_SHEET = '1x9wrh06DDQbPOPwZL7WCdPGQITXAYEZvTTqVwjRbafk';
+const DEFAULT_SHEET = '1c2OjUYW-QOMgOH91k8IJfszHvcxGgdZckOYuZmILzS4';
 
 const txt = (v) => String(v ?? '').trim();
 const toDate = (v) => {
@@ -65,7 +66,36 @@ export default async function handler(req, res) {
       if (!r.ok) throw new Error(`Google ${r.status}`);
       return (await r.json()).values || [];
     };
-    const rows = parse(await read('UNFORMATTED_VALUE'));
+    let rows = parse(await read('UNFORMATTED_VALUE'));
+
+    // đẩy việc thêm/sửa trong app lên sheet trước khi đọc về
+    const rd = await fetch(`${url}/rest/v1/plan_tasks?dirty=is.true&warehouse=eq.HCM20&select=id,sheet_key,plan_date,event,area,device,task,staff,materials,note`, { headers: dbh });
+    if (!rd.ok) throw new Error('không đọc được việc chờ ghi lên sheet');
+    for (const t of await rd.json()) {
+      // chặn Google hiểu chữ người dùng nhập thành công thức
+      const s = (v) => (/^[=+\-@]/.test(v ?? '') ? `'${v}` : v ?? '');
+      const head = [t.plan_date, s(t.event), s(t.area), s(t.device), s(t.task), s(t.staff)];
+      const tail = [s(t.materials), s(t.note)];
+      let row = t.sheet_key ? rows.find((x) => x.key === t.sheet_key)?.row : null;
+      let r;
+      if (row) {
+        r = await fetch(`${base}:batchUpdate`, { method: 'POST', headers: gh, body: JSON.stringify({ valueInputOption: 'USER_ENTERED', data: [
+          { range: `'${TAB}'!A${row}:F${row}`, values: [head] }, { range: `'${TAB}'!H${row}:I${row}`, values: [tail] },
+        ] }) });
+      } else {
+        r = await fetch(`${base}/${encodeURIComponent(`'${TAB}'!A1:I1`)}:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS`, {
+          method: 'POST', headers: gh, body: JSON.stringify({ values: [[...head, '', ...tail]] }),
+        });
+      }
+      if (r.status === 403) throw new Error('service account chưa có quyền chỉnh sửa sheet Kế hoạch');
+      if (!r.ok) throw new Error(`Google ${r.status}`);
+      if (!row) row = Number((await r.json()).updates?.updatedRange?.match(/![A-Z]+(\d+)/)?.[1]);
+      rows = parse(await read('UNFORMATTED_VALUE'));
+      const key = rows.find((x) => x.row === row)?.key;
+      const rp = key && await fetch(`${url}/rest/v1/rpc/plan_pushed`, { method: 'POST', headers: dbh, body: JSON.stringify({ p_id: t.id, p_key: key }) });
+      if (!rp || !rp.ok) throw new Error('đã ghi sheet nhưng chưa cập nhật được app');
+    }
+    if (id) item = (await (await fetch(`${url}/rest/v1/plan_tasks?${q}`, { headers: dbh })).json())[0];
 
     if (!id) {
       const r1 = await fetch(`${url}/rest/v1/rpc/sync_plan`, {

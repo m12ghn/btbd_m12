@@ -11,17 +11,18 @@ import WorkForm from '../work/WorkForm';
 import { BTBD_TYPE } from '../work/constants';
 import { planSync } from './sync';
 import { parsePlanCsv } from './csv';
-import { Calendar, Gantt } from './PlanViews';
+import { Calendar } from './PlanViews';
+import PlanForm from './PlanForm';
 
 type Task = {
   id: string; plan_date: string; event: string | null; area: string | null; device: string | null; task: string;
   staff: string | null; materials: string | null; note: string | null; sheet_progress: string | null;
-  done_at: string | null; report: { code: number } | null; doer: { full_name: string | null } | null;
+  dirty: boolean; done_at: string | null; report: { code: number } | null; doer: { full_name: string | null } | null;
 };
-type View = 'day' | 'week' | 'cal' | 'gantt' | 'late';
-const VIEWS: [View, string][] = [['day', 'Ngày'], ['week', 'Tuần'], ['cal', 'Lịch'], ['gantt', 'Gantt'], ['late', 'Trễ hạn']];
+type View = 'day' | 'week' | 'month' | 'late';
+const VIEWS: [View, string][] = [['day', 'Ngày'], ['week', 'Tuần'], ['month', 'Tháng'], ['late', 'Trễ hạn']];
 const PLAN_START = '2027-01-01';
-const SELECT = 'id,plan_date,event,area,device,task,staff,materials,note,sheet_progress,done_at,report:work_reports(code),doer:profiles!plan_tasks_done_by_fkey(full_name)';
+const SELECT = 'id,plan_date,event,area,device,task,staff,materials,note,sheet_progress,dirty,done_at,report:work_reports(code),doer:profiles!plan_tasks_done_by_fkey(full_name)';
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 /** Khoảng ngày của chế độ xem (tuần Thứ 2 → Chủ nhật). */
@@ -32,8 +33,7 @@ function range(view: View, day: string): [string, string] {
     const b = new Date(a); b.setUTCDate(a.getUTCDate() + 6);
     return [iso(a), iso(b)];
   }
-  if (view === 'gantt') return [`${day.slice(0, 4)}-01-01`, `${day.slice(0, 4)}-12-31`];
-  if (view === 'cal') return [`${day.slice(0, 7)}-01`, iso(new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)))];
+  if (view === 'month') return [`${day.slice(0, 7)}-01`, iso(new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)))];
   return [day, day];
 }
 const isDone = (t: Task) => !!t.done_at || /ho[aà]n th[aà]nh|đã xong|^x$/i.test(t.sheet_progress ?? '');
@@ -50,21 +50,32 @@ export default function PlanPage() {
   const [loadErr, setLoadErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [report, setReport] = useState<Task | null>(null);
+  const [edit, setEdit] = useState<Task | 'new' | null>(null);
+  const [event, setEvent] = useState(''); // '' = tất cả; chọn event thì xem cả đợt
+  const [options, setOptions] = useState<{ events: string[]; areas: string[] }>({ events: [], areas: [] });
   const [version, setVersion] = useState(0); // tăng để tải lại sau khi đồng bộ sheet
   const [from, to] = range(view, day);
 
   const load = useCallback(async () => {
     setLoading(true);
     let q = supabase.from('plan_tasks').select(SELECT).eq('warehouse', 'HCM20').eq('active', true).order('plan_date').order('area').order('device').limit(1000);
-    q = view === 'late' ? q.lt('plan_date', ymdVN(0)).is('done_at', null) : q.gte('plan_date', from).lte('plan_date', to);
+    if (event) q = q.eq('event', event);
+    else q = view === 'late' ? q.lt('plan_date', ymdVN(0)).is('done_at', null) : q.gte('plan_date', from).lte('plan_date', to);
     const { data, error } = await q;
     setLoadErr(error?.message ?? null);
     const list = (data as unknown as Task[]) ?? [];
-    setRows(view === 'late' ? list.filter((t) => !isDone(t)) : list);
+    setRows(view === 'late' && !event ? list.filter((t) => !isDone(t)) : list);
     setLoading(false);
-  }, [view, from, to, version]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [view, from, to, event, version]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { load(); }, [load]);
+
+  useEffect(() => {
+    supabase.from('plan_tasks').select('event,area').eq('warehouse', 'HCM20').eq('active', true).order('plan_date').limit(1000).then(({ data }) => {
+      const uniq = (k: 'event' | 'area') => [...new Set((data ?? []).map((r) => r[k] as string).filter(Boolean))];
+      setOptions({ events: uniq('event'), areas: uniq('area') });
+    });
+  }, [version]);
 
   const pull = useCallback(async (manual: boolean) => {
     setBusy(true);
@@ -76,6 +87,11 @@ export default function PlanPage() {
 
   // tự tải từ sheet khi mở trang (một lần)
   useEffect(() => { pull(false); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // lấy thay đổi từ sheet 5 phút một lần khi đang mở trang
+  useEffect(() => {
+    const id = setInterval(() => { if (document.visibilityState === 'visible') pull(false); }, 5 * 60_000);
+    return () => clearInterval(id);
+  }, [pull]);
 
   if (!canAccess(profile, 'plan.view')) return <NoAccess />;
 
@@ -89,6 +105,13 @@ export default function PlanPage() {
     setBusy(false);
     setMsg(error ? { ok: false, t: `Nạp kế hoạch lỗi: ${error.message}` } : { ok: true, t: `Đã nạp ${list.length} việc từ ${file.name}` });
     if (!error) setVersion((v) => v + 1);
+  };
+
+  const saved = async () => {
+    setEdit(null);
+    const err = await planSync();
+    setMsg({ ok: true, t: 'Đã lưu công việc' + (err ? ` trong app — chưa ghi lên sheet: ${err}` : ' và ghi lên sheet') });
+    setVersion((v) => v + 1);
   };
 
   const finish = async (t: Task, reportId: string, text: string, good: boolean) => {
@@ -110,8 +133,10 @@ export default function PlanPage() {
   };
 
   const done = rows.filter(isDone).length;
-  const shown = view === 'cal' ? rows.filter((t) => t.plan_date === day) : rows;
-  const sub = view === 'late'
+  const shown = view === 'month' && !event ? rows.filter((t) => t.plan_date === day) : rows;
+  const sub = event
+    ? <>Event {event} · xong {done}/{rows.length}{rows.length > 0 && ` (${Math.round((done / rows.length) * 100)}%)`}</>
+    : view === 'late'
     ? <>Việc trước hôm nay chưa hoàn thành · {rows.length} việc</>
     : <>Kho HCM20 · {fmtD(from)}{from !== to && <> – {fmtD(to)}</>} · xong {done}/{rows.length}{rows.length > 0 && ` (${Math.round((done / rows.length) * 100)}%)`}</>;
 
@@ -125,26 +150,31 @@ export default function PlanPage() {
                 onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) importCsv(f); }} />
             </label>
           )}
+          {canAccess(profile, 'work.create') && <button className="btn primary" onClick={() => setEdit('new')}>+ Thêm công việc</button>}
           <button className="btn" disabled={busy} onClick={() => pull(true)}>{busy ? 'Đang tải…' : '↻ Tải từ sheet'}</button>
         </>} />
       <div className="plan-bar">
-        <div className="seg" role="radiogroup" aria-label="Chế độ xem">
-          {VIEWS.map(([v, l]) => (
-            <button key={v} type="button" role="radio" aria-checked={view === v} className={'seg-btn ' + (view === v ? 'on' : '')} onClick={() => setView(v)}>{l}</button>
-          ))}
-        </div>
-        {view !== 'late' && <input type="date" className="input" aria-label="Chọn ngày" value={day} onChange={(e) => e.target.value && setDay(e.target.value)} />}
+        <label className="field">Xem theo
+          <select className="input" value={view} disabled={!!event} onChange={(e) => setView(e.target.value as View)}>
+            {VIEWS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+          </select>
+        </label>
+        <label className="field">Event
+          <select className="input" value={event} onChange={(e) => setEvent(e.target.value)}>
+            <option value="">Tất cả</option>
+            {options.events.map((v) => <option key={v} value={v}>{v}</option>)}
+          </select>
+        </label>
+        {view !== 'late' && !event && <input type="date" className="input" aria-label="Chọn ngày" value={day} onChange={(e) => e.target.value && setDay(e.target.value)} />}
       </div>
 
       <Msg m={msg} />
 
       {loadErr ? <EmptyState title="Dữ liệu chưa sẵn sàng" tone="err">{loadErr}</EmptyState>
         : loading && rows.length === 0 ? <div className="card skeleton" />
-        : view === 'gantt' && rows.length > 0 ? (
-          <Gantt rows={rows} isDone={isDone} today={today} year={Number(day.slice(0, 4))} onPick={(d) => { setDay(d); setView('week'); }} />
-        ) : (<>
-        {view === 'cal' && <Calendar rows={rows} isDone={isDone} today={today} day={day} onPick={setDay} />}
-        {shown.length === 0 ? <EmptyState>{view === 'late' ? 'Không có việc trễ hạn.' : view === 'cal' ? `Ngày ${fmtD(day)} không có việc.` : 'Không có việc nào trong khoảng này.'}</EmptyState>
+        : (<>
+        {view === 'month' && !event && <Calendar rows={rows} isDone={isDone} today={today} day={day} onPick={setDay} />}
+        {shown.length === 0 ? <EmptyState>{view === 'late' && !event ? 'Không có việc trễ hạn.' : view === 'month' && !event ? `Ngày ${fmtD(day)} không có việc.` : 'Không có việc nào trong khoảng này.'}</EmptyState>
         : (
           <div className="vt-wrap">
             <table className="tbl wr-tbl">
@@ -156,7 +186,7 @@ export default function PlanPage() {
                   return (
                     <tr key={t.id}>
                       <td data-l="Ngày" className="nowrap">{fmtD(t.plan_date)}</td>
-                      <td data-l="Trạng thái"><span className={'tag ' + (ok ? 'ok' : late ? 'bad' : 'warn')}>{ok ? 'Xong' : late ? 'Trễ' : 'Chưa làm'}</span></td>
+                      <td data-l="Trạng thái"><span className={'tag ' + (ok ? 'ok' : late ? 'bad' : 'warn')}>{ok ? 'Xong' : late ? 'Trễ' : 'Chưa làm'}</span>{t.dirty && <div className="small muted">Chờ ghi sheet</div>}</td>
                       <td data-l="Thiết bị">{t.device}<div className="small muted">{[t.area, t.event].filter(Boolean).join(' · ')}</div></td>
                       <td data-l="Công việc" className="wr-main">
                         <div className="pre">{t.task}</div>
@@ -166,6 +196,7 @@ export default function PlanPage() {
                       <td data-l="Nhân sự">{t.staff || '—'}</td>
                       <td className="row-actions">
                         {!ok && canAccess(profile, 'work.create') && <button className="btn ok-btn" onClick={() => setReport(t)}>✔ Hoàn thành</button>}
+                        {canAccess(profile, 'work.create') && <button className="link" onClick={() => setEdit(t)}>Sửa</button>}
                         {t.done_at && <button className="link" onClick={() => undo(t)}>Bỏ đánh dấu</button>}
                       </td>
                     </tr>
@@ -176,6 +207,11 @@ export default function PlanPage() {
           </div>
         )}
         </>)}
+
+      {edit && (
+        <PlanForm task={edit === 'new' ? null : edit} day={day} event={event} events={options.events} areas={options.areas}
+          onClose={() => setEdit(null)} onSaved={saved} />
+      )}
 
       {report && (
         <WorkForm
