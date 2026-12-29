@@ -20,7 +20,7 @@ type Task = {
   dirty: boolean; done_at: string | null; report: { code: number } | null; doer: { full_name: string | null } | null;
 };
 type View = 'day' | 'week' | 'month' | 'late';
-const VIEWS: [View, string][] = [['day', 'Ngày'], ['week', 'Tuần'], ['month', 'Tháng'], ['late', 'Trễ hạn']];
+const VIEWS: [View, string][] = [['day', 'Ngày'], ['week', 'Tuần'], ['month', 'Lịch tháng'], ['late', 'Trễ hạn']];
 const PLAN_START = '2027-01-01';
 const SELECT = 'id,plan_date,event,area,device,task,staff,materials,note,sheet_progress,dirty,done_at,report:work_reports(code),doer:profiles!plan_tasks_done_by_fkey(full_name)';
 
@@ -43,7 +43,7 @@ export default function PlanPage() {
   const ask = useDialog();
   const [msg, setMsg] = useMsg();
   const today = ymdVN(0);
-  const [view, setView] = useState<View>('week');
+  const [view, setView] = useState<View>('month') // mở mặc định dạng lịch;
   const [day, setDay] = useState(today < PLAN_START ? PLAN_START : today);
   const [rows, setRows] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);

@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 0.27.1 – 29/12/2026
+- Kế hoạch BTBD mở mặc định dạng 'Lịch tháng'.
+
 ## 0.27.0 – 29/12/2026
 - Trang Cá nhân (Dev): kết nối Google bằng OAuth, chỉ cấp quyền trên file được chọn (drive.file); đồng bộ kế hoạch dùng tài khoản này nếu có.
 - Migration 026. Biến môi trường mới: GOOGLE_OAUTH_CLIENT_ID, GOOGLE_OAUTH_CLIENT_SECRET, GOOGLE_API_KEY.
