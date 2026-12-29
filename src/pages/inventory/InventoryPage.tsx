@@ -151,7 +151,7 @@ export default function InventoryPage() {
 
   return (
     <div>
-      <PageHead eyebrow="BTBD Kho · Vật tư HCM20" title="Xuất nhập kho"
+      <PageHead eyebrow="BTBD Kho · Vật tư HCM20" title="Quản lý kho Vật tư"
         sub={view === 'log' ? <>{fmtD(filters.from)} – {fmtD(filters.to)} · log nhập / xuất</> : 'Tồn kho hiện tại của vật tư kho HCM20'}
         actions={canEdit && <>
           <button className="btn primary" onClick={() => setForm('out')}>− Xuất kho</button>

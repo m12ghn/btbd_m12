@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## 0.26.0 – 29/12/2026
+- Tab 'Xuất nhập kho' đổi tên thành 'Quản lý kho Vật tư'.
+- Dữ liệu: tồn kho HCM20 đặt theo sheet Mã Nội Bộ 2027 (kiểm kê mới, 106 mã; 17 phiếu điều chỉnh tồn); ẩn ME-426, ME-454 không còn trong danh mục quản lý.
+
 ## 0.25.0 – 29/12/2026
 - Kế hoạch BTBD: thêm / sửa công việc; đồng bộ 2 chiều với sheet (ghi khi lưu, tải về 5 phút một lần khi đang mở trang); lọc theo Event.
 - Gom chế độ xem vào ô 'Xem theo' (Ngày / Tuần / Tháng / Trễ hạn); bỏ Gantt.

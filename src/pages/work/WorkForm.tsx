@@ -153,7 +153,7 @@ export default function WorkForm({ report, prefill, onClose, onSaved }: Props) {
     }
     const sync = await syncReport(res.data.id, btbd);
     setSaving(false);
-    if (stockFail) return onSaved(`${done} nhưng CHƯA xuất được kho: ${stockFail}. Vào tab Xuất nhập kho để xuất lại.`, false, res.data.id);
+    if (stockFail) return onSaved(`${done} nhưng CHƯA xuất được kho: ${stockFail}. Vào tab Quản lý kho Vật tư để xuất lại.`, false, res.data.id);
     if (sync) return onSaved(`${done} nhưng chưa lên Google Sheet: ${sync}. Bấm "Đẩy lại" ở dòng đó.`, false, res.data.id);
     onSaved(`${done} và ghi vào Google Sheet`, true, res.data.id);
   };
