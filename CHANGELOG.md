@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## 0.28.0 – 30/12/2026
+- Kế hoạch BTBD: việc chưa ghi nhân sự hiện người trực đúng kho trong ngày theo lịch trực; nút '⇪ Lịch trực' nạp CSV tuần mới.
+- Migration 027.
+
 ## 0.27.2 – 29/12/2026
 - Kế hoạch BTBD: nút sửa dùng biểu tượng bút chì như các tab khác.
 

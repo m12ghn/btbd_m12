@@ -13,6 +13,7 @@ import { planSync } from './sync';
 import { parsePlanCsv } from './csv';
 import { Calendar } from './PlanViews';
 import PlanForm from './PlanForm';
+import { onDuty, parseShiftCsv, type Shift } from './shifts';
 
 type Task = {
   id: string; plan_date: string; event: string | null; area: string | null; device: string | null; task: string;
@@ -52,6 +53,7 @@ export default function PlanPage() {
   const [report, setReport] = useState<Task | null>(null);
   const [edit, setEdit] = useState<Task | 'new' | null>(null);
   const [event, setEvent] = useState(''); // '' = tất cả; chọn event thì xem cả đợt
+  const [shifts, setShifts] = useState<Shift[]>([]);
   const [options, setOptions] = useState<{ events: string[]; areas: string[] }>({ events: [], areas: [] });
   const [version, setVersion] = useState(0); // tăng để tải lại sau khi đồng bộ sheet
   const [from, to] = range(view, day);
@@ -69,6 +71,11 @@ export default function PlanPage() {
   }, [view, from, to, event, version]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { load(); }, [load]);
+
+  useEffect(() => {
+    supabase.from('plan_shifts').select('work_date,name,shift').order('work_date', { ascending: false }).limit(1000)
+      .then(({ data }) => setShifts(((data ?? []) as Shift[]).slice().sort((a, b) => a.name.localeCompare(b.name, 'vi'))));
+  }, [version]);
 
   useEffect(() => {
     supabase.from('plan_tasks').select('event,area').eq('warehouse', 'HCM20').eq('active', true).order('plan_date').limit(1000).then(({ data }) => {
@@ -114,6 +121,17 @@ export default function PlanPage() {
     setVersion((v) => v + 1);
   };
 
+  const importShifts = async (file: File) => {
+    setBusy(true);
+    const list = parseShiftCsv(await file.text());
+    const { error } = list.length
+      ? await supabase.rpc('save_shifts', { p_rows: list })
+      : { error: { message: 'file không đúng mẫu lịch trực' } };
+    setBusy(false);
+    setMsg(error ? { ok: false, t: `Nạp lịch trực lỗi: ${error.message}` } : { ok: true, t: `Đã nạp lịch trực: ${new Set(list.map((s) => s.name)).size} người, ${new Set(list.map((s) => s.work_date)).size} ngày` });
+    if (!error) setVersion((v) => v + 1);
+  };
+
   const finish = async (t: Task, reportId: string, text: string, good: boolean) => {
     const { error } = await supabase.rpc('plan_set_done', { p_id: t.id, p_done: true, p_report: reportId });
     if (error) return setMsg({ ok: false, t: `Đã tạo báo cáo nhưng chưa đánh dấu việc: ${error.message}` });
@@ -148,6 +166,12 @@ export default function PlanPage() {
             <label className="btn">⇪ Nạp từ CSV
               <input type="file" accept=".csv,text/csv" hidden disabled={busy}
                 onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) importCsv(f); }} />
+            </label>
+          )}
+          {canAccess(profile, 'work.create') && (
+            <label className="btn">⇪ Lịch trực
+              <input type="file" accept=".csv,text/csv" hidden disabled={busy}
+                onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) importShifts(f); }} />
             </label>
           )}
           {canAccess(profile, 'work.create') && <button className="btn primary" onClick={() => setEdit('new')}>+ Thêm công việc</button>}
@@ -193,7 +217,8 @@ export default function PlanPage() {
                         {(t.materials || t.note) && <div className="small muted">{[t.materials && `Vật tư: ${t.materials}`, t.note].filter(Boolean).join(' · ')}</div>}
                         {t.report && <div className="small muted">{code('CV', t.report.code)}{t.doer?.full_name && ` · ${t.doer.full_name}`}</div>}
                       </td>
-                      <td data-l="Nhân sự">{t.staff || '—'}</td>
+                      <td data-l="Nhân sự">{t.staff || (onDuty(shifts, t.plan_date, t.area)
+                        ? <>{onDuty(shifts, t.plan_date, t.area)}<div className="small muted">theo lịch trực</div></> : '—')}</td>
                       <td className="row-actions">
                         {!ok && canAccess(profile, 'work.create') && <button className="btn ok-btn" onClick={() => setReport(t)}>✔ Hoàn thành</button>}
                         {canAccess(profile, 'work.create') && <button className="icon-btn" title="Sửa" aria-label={`Sửa ${t.task} ngày ${fmtD(t.plan_date)}`} onClick={() => setEdit(t)}>✏️</button>}

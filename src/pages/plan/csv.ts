@@ -1,6 +1,5 @@
-/** Đọc CSV tab LICH_NGAY_TUAN (Ngày, Event, Khu vực, Thiết bị, Công việc, Nhân sự, Tiến độ, Vật tư, Ghi chú).
- *  Cách tạo `key` phải giống api/plan-sync.js để sau này đồng bộ sheet không bị trùng việc. */
-export function parsePlanCsv(text: string) {
+/** Tách CSV thành dòng/ô (hỗ trợ ô có dấu nháy, xuống dòng). */
+export function csvRows(text: string) {
   const rows: string[][] = [];
   let row: string[] = [], cell = '', quoted = false;
   for (let i = 0; i < text.length; i++) {
@@ -15,6 +14,13 @@ export function parsePlanCsv(text: string) {
     else cell += c;
   }
   row.push(cell); rows.push(row);
+  return rows;
+}
+
+/** Đọc CSV tab LICH_NGAY_TUAN (Ngày, Event, Khu vực, Thiết bị, Công việc, Nhân sự, Tiến độ, Vật tư, Ghi chú).
+ *  Cách tạo `key` phải giống api/plan-sync.js để sau này đồng bộ sheet không bị trùng việc. */
+export function parsePlanCsv(text: string) {
+  const rows = csvRows(text);
 
   const txt = (v?: string) => (v ?? '').trim();
   const seen = new Map<string, number>();
