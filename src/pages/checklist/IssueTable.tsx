@@ -4,7 +4,7 @@ import { syncIssue, syncWarn } from './sync';
 import { supabase } from '../../lib/supabase';
 import { code, fmtDT, fmtT } from '../../lib/fmt';
 import { setHidden } from '../../lib/hide';
-import { canAccess, canEditIssue } from '../../lib/perm';
+import { canAccess } from '../../lib/perm';
 import { useAuth } from '../../auth/AuthProvider';
 import { useDialog } from '../../components/Dialog';
 import type { MsgState } from '../../components/Msg';
@@ -79,7 +79,7 @@ export default function IssueTable({ kind, rows, members, meId, canEdit, onEdit,
                 {r.media?.length > 0 && <div className="small muted">📎 {r.media.length}</div>}
               </td>
             );
-            const edit = canEdit && onEdit && canEditIssue(profile, r) && <button className="icon-btn" title="Sửa" aria-label={`Sửa ${c}`} onClick={() => onEdit(r)}>✏️</button>;
+            const edit = canEdit && onEdit && <button className="icon-btn" title="Sửa" aria-label={`Sửa ${c}`} onClick={() => onEdit(r)}>✏️</button>;
             return (
               <Fragment key={r.id}>
                 <tr className={(open ? 'open' : '') + (r.hidden_at ? ' is-hidden' : '')}>

@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 0.29.2 – 30/12/2026
+- Hoàn lại 0.29.1 (yêu cầu đó thuộc app XLNL): sự vụ sửa như trước; bỏ huynq@ghn.vn khỏi danh sách đăng nhập. Migration 029.
+
 ## 0.29.1 – 30/12/2026
 - Sự vụ đã đăng: chỉ người đăng và huynq@ghn.vn được sửa; thêm huynq@ghn.vn vào danh sách được đăng nhập.
 - Migration 028.
