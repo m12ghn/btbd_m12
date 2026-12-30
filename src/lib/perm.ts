@@ -21,5 +21,10 @@ export const PERMS = {
 
 export type PermKey = keyof typeof PERMS;
 
+/** Sự vụ đã đăng: chỉ người đăng và email này được sửa (DB chặn ở migration-028). Công việc không giới hạn. */
+const INCIDENT_EDITOR = 'huynq@ghn.vn';
+export const canEditIssue = (p: Profile | null | undefined, r: { kind: string; created_by: string }) =>
+  r.kind !== 'incident' || r.created_by === p?.id || p?.email.toLowerCase() === INCIDENT_EDITOR;
+
 export const canAccess = (p: Profile | null | undefined, key: PermKey) =>
   !!p && p.active && (PERMS[key] as Role[]).includes(p.role);

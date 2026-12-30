@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## 0.29.1 – 30/12/2026
+- Sự vụ đã đăng: chỉ người đăng và huynq@ghn.vn được sửa; thêm huynq@ghn.vn vào danh sách được đăng nhập.
+- Migration 028.
+
 ## 0.29.0 – 30/12/2026
 - Trang Cá nhân: 'Kế hoạch BTBD của tôi' (việc trễ và 7 ngày tới, theo nhân sự ghi trên việc hoặc lịch trực).
 - Quản lý kho Vật tư: tab 'Gợi ý đặt hàng' theo tốc độ xuất 12 tháng của từng mã.
