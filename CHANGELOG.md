@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## 0.29.0 – 30/12/2026
+- Trang Cá nhân: 'Kế hoạch BTBD của tôi' (việc trễ và 7 ngày tới, theo nhân sự ghi trên việc hoặc lịch trực).
+- Quản lý kho Vật tư: tab 'Gợi ý đặt hàng' theo tốc độ xuất 12 tháng của từng mã.
+
 ## 0.28.0 – 30/12/2026
 - Kế hoạch BTBD: việc chưa ghi nhân sự hiện người trực đúng kho trong ngày theo lịch trực; nút '⇪ Lịch trực' nạp CSV tuần mới.
 - Migration 027.

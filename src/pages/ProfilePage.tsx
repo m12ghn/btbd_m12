@@ -8,6 +8,7 @@ import EmptyState from '../components/EmptyState';
 import IssueTable from './checklist/IssueTable';
 import IssueForm from './checklist/IssueForm';
 import GoogleLink from './GoogleLink';
+import MyPlan from './plan/MyPlan';
 import { useMembers } from './checklist/useMembers';
 import { ISSUE_SELECT, type IssueRow } from './checklist/constants';
 import PageHead from '../components/PageHead';
@@ -50,6 +51,8 @@ export default function ProfilePage() {
       </div>
 
       {profile?.role === 'dev' && <GoogleLink />}
+
+      {profile?.full_name && canAccess(profile, 'plan.view') && <MyPlan fullName={profile.full_name} />}
 
       <h2 className="sec-title">Việc được giao cho tôi {tasks && tasks.length > 0 && <span className="tag warn">{tasks.length}</span>}</h2>
       <Msg m={msg} />

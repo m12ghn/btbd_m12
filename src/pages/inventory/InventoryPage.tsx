@@ -1,3 +1,4 @@
+import Reorder from './Reorder';
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
@@ -95,6 +96,7 @@ export default function InventoryPage() {
   const ask = useDialog();
   const [filters, applyFilters] = useUrlFilters(DEFAULTS);
   const [, setSp] = useSearchParams();
+  const reorder = filters.view === 'reorder';
   const view = filters.view === 'stock' ? 'stock' : 'log';
   const [data, setData] = useState<{ view: string; rows: (Move | Stock)[] }>({ view: '', rows: [] });
   const [loading, setLoading] = useState(true);
@@ -152,7 +154,7 @@ export default function InventoryPage() {
   return (
     <div>
       <PageHead eyebrow="BTBD Kho · Vật tư HCM20" title="Quản lý kho Vật tư"
-        sub={view === 'log' ? <>{fmtD(filters.from)} – {fmtD(filters.to)} · log nhập / xuất</> : 'Tồn kho hiện tại của vật tư kho HCM20'}
+        sub={reorder ? 'Mốc đặt hàng theo tốc độ xuất của từng mã' : view === 'log' ? <>{fmtD(filters.from)} – {fmtD(filters.to)} · log nhập / xuất</> : 'Tồn kho hiện tại của vật tư kho HCM20'}
         actions={canEdit && <>
           <button className="btn primary" onClick={() => setForm('out')}>− Xuất kho</button>
           <button className="btn" onClick={() => setForm('in')}>+ Nhập kho</button>
@@ -160,11 +162,12 @@ export default function InventoryPage() {
         </>} />
 
       <div className="seg subtabs" role="tablist">
-        {([['log', 'Log nhập / xuất'], ['stock', 'Tồn kho']] as const).map(([k, l]) => (
-          <button key={k} type="button" role="tab" aria-selected={view === k} className={'seg-btn ' + (view === k ? 'on warn' : '')} onClick={() => goView(k)}>{l}</button>
+        {([['log', 'Log nhập / xuất'], ['stock', 'Tồn kho'], ['reorder', 'Gợi ý đặt hàng']] as const).map(([k, l]) => (
+          <button key={k} type="button" role="tab" aria-selected={(reorder ? 'reorder' : view) === k} className={'seg-btn ' + ((reorder ? 'reorder' : view) === k ? 'on warn' : '')} onClick={() => goView(k)}>{l}</button>
         ))}
       </div>
 
+      {reorder ? <><Msg m={msg} /><Reorder /></> : (<>
       <form className="card filter-grid compact" onSubmit={(e) => { e.preventDefault(); applyFilters(draft); }}>
         {view === 'log' && (
           <>
@@ -254,6 +257,8 @@ export default function InventoryPage() {
                 exportCols={STOCK_COLS} fetchAll={async () => filtered as Stock[]} onError={(t) => setMsg({ ok: false, t })} />}
         </>
       )}
+
+      </>)}
 
       {newItem && (
         <div className="msheet-scrim">
